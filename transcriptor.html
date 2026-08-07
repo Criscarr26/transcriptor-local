@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transcriptor local de video y audio</title>
+<style>
+  :root {
+    --azul: #1f3864; --azul2: #2e5496; --borde: #d8dce3;
+    --fondo: #f6f7f9; --texto: #1a1a1a; --gris: #6b7280;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px 20px 80px;
+    font: 15px/1.55 "Segoe UI", system-ui, sans-serif;
+    color: var(--texto); background: var(--fondo);
+  }
+  .caja { max-width: 880px; margin: 0 auto; }
+  h1 { color: var(--azul); font-size: 26px; margin: 0 0 4px; }
+  .sub { color: var(--gris); margin: 0 0 26px; }
+  .panel {
+    background: #fff; border: 1px solid var(--borde); border-radius: 10px;
+    padding: 22px; margin-bottom: 18px;
+  }
+  label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+  .fila { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+  .fila > div { flex: 1; min-width: 160px; }
+  select, input[type=text] {
+    width: 100%; padding: 9px 11px; border: 1px solid var(--borde);
+    border-radius: 7px; font: inherit; background: #fff;
+  }
+  input[type=file] { width: 100%; padding: 10px 0; font: inherit; }
+  button {
+    background: var(--azul); color: #fff; border: 0; border-radius: 7px;
+    padding: 11px 22px; font: 600 15px inherit; cursor: pointer;
+  }
+  button:disabled { background: #9aa3b2; cursor: not-allowed; }
+  button.sec { background: #fff; color: var(--azul); border: 1px solid var(--azul); }
+  .barra { height: 8px; background: #e6e9ee; border-radius: 5px; overflow: hidden; margin: 14px 0 8px; }
+  .barra > i { display: block; height: 100%; width: 0; background: var(--azul2); transition: width .25s; }
+  #estado { font-size: 13px; color: var(--gris); min-height: 20px; }
+  #salida {
+    white-space: pre-wrap; font: 14px/1.6 "Consolas", monospace;
+    background: #fbfbfc; border: 1px solid var(--borde); border-radius: 8px;
+    padding: 16px; min-height: 220px; max-height: 480px; overflow-y: auto;
+  }
+  .aviso {
+    background: #fff8e1; border: 1px solid #e0b800; border-left-width: 4px;
+    border-radius: 6px; padding: 12px 14px; font-size: 13.5px; margin-bottom: 18px;
+  }
+  .acciones { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .pie { color: var(--gris); font-size: 12.5px; text-align: center; margin-top: 26px; }
+  code { background: #eef0f4; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="caja">
+
+  <h1>Transcriptor local de video y audio</h1>
+  <p class="sub">Convierte la voz de un archivo en texto. Todo ocurre dentro de tu navegador:
+     el archivo <b>no se sube a ningún servidor</b>.</p>
+
+  <div class="aviso">
+    <b>La primera vez descarga el modelo</b> (entre 80&nbsp;MB y 500&nbsp;MB según el tamaño que
+    elijas). Después queda en caché y funciona sin internet.
+    Usa <b>Chrome</b> o <b>Edge</b>; con WebGPU va varias veces más rápido.
+  </div>
+
+  <div class="panel">
+    <label for="archivo">1. Archivo de video o audio</label>
+    <input type="file" id="archivo" accept="video/*,audio/*">
+
+    <div class="fila" style="margin-top:18px">
+      <div>
+        <label for="modelo">2. Modelo</label>
+        <select id="modelo">
+          <option value="onnx-community/whisper-tiny">Tiny — rápido, menos preciso (~80 MB)</option>
+          <option value="onnx-community/whisper-base" selected>Base — equilibrado (~150 MB)</option>
+          <option value="onnx-community/whisper-small">Small — preciso, lento (~500 MB)</option>
+        </select>
+      </div>
+      <div>
+        <label for="idioma">3. Idioma</label>
+        <select id="idioma">
+          <option value="spanish" selected>Español</option>
+          <option value="english">Inglés</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="fila">
+      <div>
+        <label for="desde">4. Desde (opcional) — <code>mm:ss</code></label>
+        <input type="text" id="desde" placeholder="ej. 12:30">
+      </div>
+      <div>
+        <label for="hasta">Hasta (opcional) — <code>mm:ss</code></label>
+        <input type="text" id="hasta" placeholder="ej. 21:00">
+      </div>
+    </div>
+    <p style="font-size:13px;color:var(--gris);margin:-6px 0 16px">
+      Si solo te interesa un tramo, indícalo aquí. Recortar ahorra muchísimo tiempo y memoria
+      en grabaciones largas.
+    </p>
+
+    <button id="btn" disabled>Transcribir</button>
+
+    <div class="barra"><i id="progreso"></i></div>
+    <div id="estado">Selecciona un archivo para empezar.</div>
+  </div>
+
+  <div class="panel">
+    <label>Transcripción</label>
+    <div id="salida">El texto irá apareciendo aquí…</div>
+    <div class="acciones">
+      <button class="sec" id="copiar" disabled>Copiar</button>
+      <button class="sec" id="txt" disabled>Descargar .txt</button>
+      <button class="sec" id="vtt" disabled>Descargar .vtt</button>
+    </div>
+  </div>
+
+  <p class="pie">
+    Funciona con Whisper de OpenAI ejecutado localmente mediante transformers.js de Hugging Face.<br>
+    Ningún dato sale de tu computadora.
+  </p>
+</div>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const archivo = $("archivo"), btn = $("btn"), estado = $("estado");
+const progreso = $("progreso"), salida = $("salida");
+
+let segmentos = [];
+let pipeline = null;
+
+// ---------------------------------------------------------------------------
+// Comprobacion de entorno ANTES de nada.
+// El fallo mas comun es abrir este archivo con doble clic: con el protocolo
+// file:// el navegador bloquea los Web Workers que necesita el motor de
+// inferencia, y el modelo nunca carga. Mejor decirlo claro que fallar mudo.
+// ---------------------------------------------------------------------------
+function bloquear(titulo, cuerpo) {
+  const d = document.createElement("div");
+  d.className = "aviso";
+  d.style.cssText = "background:#fdecea;border-color:#c62828";
+  d.innerHTML = `<b>${titulo}</b><br>${cuerpo}`;
+  document.querySelector(".caja").insertBefore(d, document.querySelector(".panel"));
+  btn.disabled = true;
+  archivo.disabled = true;
+}
+
+if (location.protocol === "file:") {
+  bloquear(
+    "Estás abriendo esta página con doble clic, y así no puede funcionar.",
+    "Con el protocolo <code>file://</code> el navegador bloquea los procesos que necesita el " +
+    "motor de transcripción.<br><br>" +
+    "<b>Solución:</b> cierra esta pestaña y haz doble clic en <code>Transcriptor.bat</code>, " +
+    "que está en esta misma carpeta. Se abrirá igual pero servido como " +
+    "<code>http://localhost</code>, que sí funciona."
+  );
+} else {
+  // Carga del motor. Se importa aqui, en tiempo de ejecucion, para poder
+  // atrapar el error si el CDN no responde.
+  estado.textContent = "Cargando el motor de transcripción…";
+  try {
+    const mod = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3/dist/transformers.min.js");
+    pipeline = mod.pipeline;
+    if (typeof pipeline !== "function") throw new Error("el módulo no expone pipeline()");
+    estado.textContent = "Selecciona un archivo para empezar.";
+  } catch (e) {
+    bloquear(
+      "No se pudo cargar el motor de transcripción.",
+      "Suele ser falta de internet en la primera ejecución, o un bloqueo de red.<br><br>" +
+      "<b>Detalle:</b> <code>" + String(e).slice(0, 200) + "</code>"
+    );
+  }
+}
+
+archivo.addEventListener("change", () => {
+  btn.disabled = !archivo.files.length;
+  if (archivo.files.length) {
+    const f = archivo.files[0];
+    estado.textContent = `${f.name} — ${(f.size / 1048576).toFixed(0)} MB. Listo para transcribir.`;
+  }
+});
+
+// "12:30" o "1:05:20" -> segundos
+function aSegundos(txt) {
+  if (!txt || !txt.trim()) return null;
+  const p = txt.trim().split(":").map(Number);
+  if (p.some(isNaN)) return null;
+  if (p.length === 3) return p[0] * 3600 + p[1] * 60 + p[2];
+  if (p.length === 2) return p[0] * 60 + p[1];
+  return p[0];
+}
+
+function reloj(s) {
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), g = s % 60;
+  const dd = (n, d = 2) => String(Math.floor(n)).padStart(d, "0");
+  return `${dd(h)}:${dd(m)}:${dd(g)}.${dd((g % 1) * 1000, 3)}`;
+}
+
+function fijar(pct, txt) {
+  progreso.style.width = Math.max(0, Math.min(100, pct)) + "%";
+  if (txt) estado.textContent = txt;
+}
+
+// Decodifica el audio directamente a 16 kHz mono, que es lo que espera Whisper.
+// Hacerlo así en vez de decodificar a 48 kHz estéreo reduce la memoria a la sexta parte.
+async function extraerAudio(file, desde, hasta) {
+  fijar(6, "Leyendo el archivo…");
+  const datos = await file.arrayBuffer();
+
+  fijar(14, "Decodificando el audio a 16 kHz mono… (puede tardar en archivos largos)");
+  const ctx = new OfflineAudioContext(1, 1, 16000);
+  const buf = await ctx.decodeAudioData(datos);
+
+  let audio;
+  if (buf.numberOfChannels > 1) {
+    const a = buf.getChannelData(0), b = buf.getChannelData(1);
+    audio = new Float32Array(a.length);
+    for (let i = 0; i < a.length; i++) audio[i] = (a[i] + b[i]) / 2;
+  } else {
+    audio = buf.getChannelData(0);
+  }
+
+  const total = audio.length / 16000;
+  const ini = desde != null ? Math.floor(desde * 16000) : 0;
+  const fin = hasta != null ? Math.min(audio.length, Math.floor(hasta * 16000)) : audio.length;
+
+  if (ini >= fin) throw new Error("El tiempo de inicio es posterior al de fin.");
+
+  const recorte = audio.slice(ini, fin);
+  fijar(22, `Audio listo: ${(recorte.length / 16000 / 60).toFixed(1)} min de ${(total / 60).toFixed(1)} min totales.`);
+  return { audio: recorte, desplazamiento: ini / 16000 };
+}
+
+btn.addEventListener("click", async () => {
+  btn.disabled = true;
+  segmentos = [];
+  salida.textContent = "";
+  $("copiar").disabled = $("txt").disabled = $("vtt").disabled = true;
+
+  try {
+    const desde = aSegundos($("desde").value);
+    const hasta = aSegundos($("hasta").value);
+    const { audio, desplazamiento } = await extraerAudio(archivo.files[0], desde, hasta);
+
+    const usarGPU = !!navigator.gpu;
+    fijar(26, `Cargando el modelo (${usarGPU ? "WebGPU" : "CPU"})… la primera vez tarda.`);
+
+    const transcriptor = await pipeline(
+      "automatic-speech-recognition",
+      $("modelo").value,
+      {
+        device: usarGPU ? "webgpu" : "wasm",
+        dtype: usarGPU ? "fp32" : "q8",
+        progress_callback: (p) => {
+          if (p.status === "progress" && p.total) {
+            fijar(26 + (p.loaded / p.total) * 14, `Descargando ${p.file} — ${Math.round(p.loaded / p.total * 100)} %`);
+          }
+        },
+      }
+    );
+
+    fijar(42, "Transcribiendo… el texto irá apareciendo abajo.");
+
+    const duracion = audio.length / 16000;
+    const salidaModelo = await transcriptor(audio, {
+      language: $("idioma").value,
+      task: "transcribe",
+      chunk_length_s: 30,
+      stride_length_s: 5,
+      return_timestamps: true,
+      callback_function: (x) => {
+        // avance aproximado mientras procesa
+        const t = x?.[0]?.output_token_ids?.length || 0;
+        fijar(Math.min(96, 42 + t / 12), null);
+      },
+    });
+
+    segmentos = (salidaModelo.chunks || []).map((c) => ({
+      ini: (c.timestamp?.[0] ?? 0) + desplazamiento,
+      fin: (c.timestamp?.[1] ?? 0) + desplazamiento,
+      texto: c.text.trim(),
+    }));
+
+    if (!segmentos.length && salidaModelo.text) {
+      segmentos = [{ ini: desplazamiento, fin: desplazamiento + duracion, texto: salidaModelo.text.trim() }];
+    }
+
+    salida.textContent = segmentos
+      .map((s) => `[${reloj(s.ini).slice(0, 8)}]  ${s.texto}`)
+      .join("\n");
+
+    fijar(100, `Listo. ${segmentos.length} segmentos transcritos.`);
+    $("copiar").disabled = $("txt").disabled = $("vtt").disabled = false;
+
+  } catch (e) {
+    console.error(e);
+    estado.textContent = "Error: " + e.message;
+    salida.textContent =
+      "No se pudo completar.\n\n" +
+      "Causas frecuentes:\n" +
+      "  • El navegador no es Chrome o Edge.\n" +
+      "  • El archivo es muy largo y se quedó sin memoria: usa los campos «Desde» y «Hasta».\n" +
+      "  • El archivo no tiene pista de audio.\n" +
+      "  • Sin internet en la primera ejecución (hace falta para bajar el modelo).\n\n" +
+      "Detalle: " + e.message;
+    fijar(0, null);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+function descargar(nombre, contenido) {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([contenido], { type: "text/plain;charset=utf-8" }));
+  a.download = nombre;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+$("copiar").addEventListener("click", async () => {
+  await navigator.clipboard.writeText(segmentos.map((s) => s.texto).join(" "));
+  $("copiar").textContent = "Copiado";
+  setTimeout(() => ($("copiar").textContent = "Copiar"), 1600);
+});
+
+$("txt").addEventListener("click", () => {
+  descargar("transcripcion.txt", segmentos.map((s) => `[${reloj(s.ini).slice(0, 8)}] ${s.texto}`).join("\n"));
+});
+
+$("vtt").addEventListener("click", () => {
+  const vtt = "WEBVTT\n\n" + segmentos
+    .map((s, i) => `${i + 1}\n${reloj(s.ini)} --> ${reloj(s.fin)}\n${s.texto}\n`)
+    .join("\n");
+  descargar("transcripcion.vtt", vtt);
+});
+</script>
+</body>
+</html>
