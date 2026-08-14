@@ -8,23 +8,24 @@
   :root {
     --azul: #1f3864; --azul2: #2e5496; --borde: #d8dce3;
     --fondo: #f6f7f9; --texto: #1a1a1a; --gris: #6b7280;
+    --ok: #1b7f3b; --mal: #c62828; --avi: #b26a00;
   }
   * { box-sizing: border-box; }
   body {
-    margin: 0; padding: 32px 20px 80px;
+    margin: 0; padding: 30px 20px 80px;
     font: 15px/1.55 "Segoe UI", system-ui, sans-serif;
     color: var(--texto); background: var(--fondo);
   }
-  .caja { max-width: 880px; margin: 0 auto; }
+  .caja { max-width: 900px; margin: 0 auto; }
   h1 { color: var(--azul); font-size: 26px; margin: 0 0 4px; }
-  .sub { color: var(--gris); margin: 0 0 26px; }
+  .sub { color: var(--gris); margin: 0 0 22px; }
   .panel {
     background: #fff; border: 1px solid var(--borde); border-radius: 10px;
-    padding: 22px; margin-bottom: 18px;
+    padding: 20px; margin-bottom: 16px;
   }
   label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
-  .fila { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
-  .fila > div { flex: 1; min-width: 160px; }
+  .fila { display: flex; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  .fila > div { flex: 1; min-width: 150px; }
   select, input[type=text] {
     width: 100%; padding: 9px 11px; border: 1px solid var(--borde);
     border-radius: 7px; font: inherit; background: #fff;
@@ -36,21 +37,28 @@
   }
   button:disabled { background: #9aa3b2; cursor: not-allowed; }
   button.sec { background: #fff; color: var(--azul); border: 1px solid var(--azul); }
-  .barra { height: 8px; background: #e6e9ee; border-radius: 5px; overflow: hidden; margin: 14px 0 8px; }
-  .barra > i { display: block; height: 100%; width: 0; background: var(--azul2); transition: width .25s; }
+  button.sec:disabled { background: #fff; color: #9aa3b2; border-color: #ccd2db; }
+  .barra { height: 8px; background: #e6e9ee; border-radius: 5px; overflow: hidden; margin: 15px 0 8px; }
+  .barra > i { display: block; height: 100%; width: 0; background: var(--azul2); transition: width .3s; }
   #estado { font-size: 13px; color: var(--gris); min-height: 20px; }
   #salida {
-    white-space: pre-wrap; font: 14px/1.6 "Consolas", monospace;
+    white-space: pre-wrap; font: 14px/1.6 Consolas, monospace;
     background: #fbfbfc; border: 1px solid var(--borde); border-radius: 8px;
-    padding: 16px; min-height: 220px; max-height: 480px; overflow-y: auto;
+    padding: 15px; min-height: 200px; max-height: 460px; overflow-y: auto;
   }
-  .aviso {
-    background: #fff8e1; border: 1px solid #e0b800; border-left-width: 4px;
-    border-radius: 6px; padding: 12px 14px; font-size: 13.5px; margin-bottom: 18px;
-  }
-  .acciones { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
-  .pie { color: var(--gris); font-size: 12.5px; text-align: center; margin-top: 26px; }
+  .nota { border-radius: 6px; padding: 12px 14px; font-size: 13.5px; margin-bottom: 16px;
+          border: 1px solid; border-left-width: 4px; }
+  .nota.info { background: #eef4fd; border-color: var(--azul2); }
+  .nota.avi  { background: #fff8e1; border-color: var(--avi); }
+  .nota.mal  { background: #fdecea; border-color: var(--mal); }
+  .acciones { display: flex; gap: 10px; margin-top: 13px; flex-wrap: wrap; }
+  .pie { color: var(--gris); font-size: 12.5px; text-align: center; margin-top: 24px; line-height: 1.7; }
   code { background: #eef0f4; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  #diag { font: 12.5px/1.8 Consolas, monospace; color: var(--gris); }
+  #diag b { color: var(--texto); }
+  .si { color: var(--ok); font-weight: 600; }
+  .no { color: var(--mal); font-weight: 600; }
+  .ayuda { font-size: 12.5px; color: var(--gris); margin: -6px 0 14px; }
 </style>
 </head>
 <body>
@@ -58,23 +66,33 @@
 
   <h1>Transcriptor local de video y audio</h1>
   <p class="sub">Convierte la voz de un archivo en texto. Todo ocurre dentro de tu navegador:
-     el archivo <b>no se sube a ningún servidor</b>.</p>
+     el archivo <b>no se sube a ningun servidor</b>.</p>
 
-  <div class="aviso">
-    <b>La primera vez descarga el modelo</b> (entre 80&nbsp;MB y 500&nbsp;MB según el tamaño que
-    elijas). Después queda en caché y funciona sin internet.
-    Usa <b>Chrome</b> o <b>Edge</b>; con WebGPU va varias veces más rápido.
+  <div id="aviso_protocolo"></div>
+
+  <div class="nota info">
+    <b>Pensado para archivos grandes.</b> El audio se decodifica <b>por trozos</b> y se transcribe
+    en ventanas de 30 segundos: cada ventana se descarta en cuanto se convierte en texto. La memoria
+    usada no depende del tamaño del archivo, asi que una grabacion de tres horas gasta lo mismo que
+    una de tres minutos.
+  </div>
+
+  <div id="aviso_compat"></div>
+
+  <div class="panel">
+    <label>Compatibilidad de este navegador</label>
+    <div id="diag">comprobando…</div>
   </div>
 
   <div class="panel">
     <label for="archivo">1. Archivo de video o audio</label>
     <input type="file" id="archivo" accept="video/*,audio/*">
 
-    <div class="fila" style="margin-top:18px">
+    <div class="fila" style="margin-top:16px">
       <div>
         <label for="modelo">2. Modelo</label>
         <select id="modelo">
-          <option value="onnx-community/whisper-tiny">Tiny — rápido, menos preciso (~80 MB)</option>
+          <option value="onnx-community/whisper-tiny">Tiny — rapido, menos preciso (~80 MB)</option>
           <option value="onnx-community/whisper-base" selected>Base — equilibrado (~150 MB)</option>
           <option value="onnx-community/whisper-small">Small — preciso, lento (~500 MB)</option>
         </select>
@@ -83,7 +101,7 @@
         <label for="idioma">3. Idioma</label>
         <select id="idioma">
           <option value="spanish" selected>Español</option>
-          <option value="english">Inglés</option>
+          <option value="english">Ingles</option>
         </select>
       </div>
     </div>
@@ -98,20 +116,21 @@
         <input type="text" id="hasta" placeholder="ej. 21:00">
       </div>
     </div>
-    <p style="font-size:13px;color:var(--gris);margin:-6px 0 16px">
-      Si solo te interesa un tramo, indícalo aquí. Recortar ahorra muchísimo tiempo y memoria
-      en grabaciones largas.
+    <p class="ayuda">
+      Ya no hacen falta para que el archivo quepa en memoria. Sirven solo para <b>ahorrar tiempo</b>
+      cuando unicamente te interesa un tramo.
     </p>
 
     <button id="btn" disabled>Transcribir</button>
+    <button id="parar" class="sec" style="display:none">Detener</button>
 
     <div class="barra"><i id="progreso"></i></div>
     <div id="estado">Selecciona un archivo para empezar.</div>
   </div>
 
   <div class="panel">
-    <label>Transcripción</label>
-    <div id="salida">El texto irá apareciendo aquí…</div>
+    <label>Transcripcion</label>
+    <div id="salida">El texto ira apareciendo aqui, ventana por ventana, mientras avanza el proceso…</div>
     <div class="acciones">
       <button class="sec" id="copiar" disabled>Copiar</button>
       <button class="sec" id="txt" disabled>Descargar .txt</button>
@@ -120,71 +139,89 @@
   </div>
 
   <p class="pie">
-    Funciona con Whisper de OpenAI ejecutado localmente mediante transformers.js de Hugging Face.<br>
-    Ningún dato sale de tu computadora.
+    Whisper (OpenAI) ejecutado localmente con transformers.js de Hugging Face.<br>
+    Demultiplexado con MP4Box.js y decodificacion con WebCodecs. Ningun dato sale de tu equipo.
   </p>
 </div>
 
 <script type="module">
+"use strict";
+
+// ===========================================================================
+// Referencias y constantes
+// ===========================================================================
 const $ = (id) => document.getElementById(id);
-const archivo = $("archivo"), btn = $("btn"), estado = $("estado");
-const progreso = $("progreso"), salida = $("salida");
+const archivo = $("archivo"), btn = $("btn"), parar = $("parar");
+const estado = $("estado"), progreso = $("progreso"), salida = $("salida");
+
+const TASA      = 16000;   // Whisper trabaja siempre a 16 kHz mono
+const VENTANA_S = 30;      // duracion de cada ventana que se transcribe
+const SOLAPE_S  = 2;       // solape entre ventanas, para no partir palabras
+const TROZO_MB  = 1;       // porcion del archivo que se lee de una vez
+
+const MUESTRAS_VENTANA = VENTANA_S * TASA;
+const MUESTRAS_SOLAPE  = SOLAPE_S  * TASA;
+
+// Tope de audio ya decodificado que espera turno para transcribirse:
+// 4 ventanas = 2 minutos = ~7.7 MB.
+const TOPE_COLA = MUESTRAS_VENTANA * 4;
+
+// Tope de fotogramas encolados DENTRO del decodificador. Hay que vigilar esto
+// ademas de la cola: AudioDecoder.decode() acepta trabajo sin limite y devuelve
+// el control enseguida, asi que sin este freno el archivo entero acaba encolado
+// dentro del decodificador aunque la cola de audio este vacia.
+const TOPE_DECODER = 300;
 
 let segmentos = [];
-let pipeline = null;
+let cancelar = false;
+let transcriptor = null;
+let MP4Box = null;
+let despertarTodo = () => {};      // lo rellena cada ejecucion; lo usa "Detener"
+
+const cap = {
+  webcodecs: typeof AudioDecoder !== "undefined",
+  webgpu: !!navigator.gpu,
+  wasm: typeof WebAssembly !== "undefined",
+  audioCtx: typeof (window.OfflineAudioContext || window.webkitOfflineAudioContext) !== "undefined",
+};
 
 // ---------------------------------------------------------------------------
-// Comprobacion de entorno ANTES de nada.
-// El fallo mas comun es abrir este archivo con doble clic: con el protocolo
-// file:// el navegador bloquea los Web Workers que necesita el motor de
-// inferencia, y el modelo nunca carga. Mejor decirlo claro que fallar mudo.
+// Ceder el hilo sin usar setTimeout.
+//
+// En una pestaña de segundo plano el navegador estrangula los temporizadores
+// (hasta una vez por minuto), y con setTimeout el proceso se arrastraba o se
+// paraba del todo si el usuario cambiaba de pestaña. Los mensajes de
+// MessageChannel no sufren ese recorte.
 // ---------------------------------------------------------------------------
-function bloquear(titulo, cuerpo) {
-  const d = document.createElement("div");
-  d.className = "aviso";
-  d.style.cssText = "background:#fdecea;border-color:#c62828";
-  d.innerHTML = `<b>${titulo}</b><br>${cuerpo}`;
-  document.querySelector(".caja").insertBefore(d, document.querySelector(".panel"));
-  btn.disabled = true;
-  archivo.disabled = true;
+const canal = new MessageChannel();
+const pendientes = [];
+canal.port1.onmessage = () => { const f = pendientes.shift(); if (f) f(); };
+const cederHilo = () => new Promise((r) => { pendientes.push(r); canal.port2.postMessage(0); });
+
+// ---------------------------------------------------------------------------
+// Señal de "ha pasado algo": sustituye al sondeo con temporizadores.
+// Quien espera se duerme de verdad; quien produce lo despierta.
+// ---------------------------------------------------------------------------
+function crearSeñal() {
+  let esperando = [];
+  return {
+    esperar() { return new Promise((r) => esperando.push(r)); },
+    despertar() { const l = esperando; esperando = []; for (const r of l) r(); },
+  };
 }
 
-if (location.protocol === "file:") {
-  bloquear(
-    "Estás abriendo esta página con doble clic, y así no puede funcionar.",
-    "Con el protocolo <code>file://</code> el navegador bloquea los procesos que necesita el " +
-    "motor de transcripción.<br><br>" +
-    "<b>Solución:</b> cierra esta pestaña y haz doble clic en <code>Transcriptor.bat</code>, " +
-    "que está en esta misma carpeta. Se abrirá igual pero servido como " +
-    "<code>http://localhost</code>, que sí funciona."
-  );
-} else {
-  // Carga del motor. Se importa aqui, en tiempo de ejecucion, para poder
-  // atrapar el error si el CDN no responde.
-  estado.textContent = "Cargando el motor de transcripción…";
-  try {
-    const mod = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3/dist/transformers.min.js");
-    pipeline = mod.pipeline;
-    if (typeof pipeline !== "function") throw new Error("el módulo no expone pipeline()");
-    estado.textContent = "Selecciona un archivo para empezar.";
-  } catch (e) {
-    bloquear(
-      "No se pudo cargar el motor de transcripción.",
-      "Suele ser falta de internet en la primera ejecución, o un bloqueo de red.<br><br>" +
-      "<b>Detalle:</b> <code>" + String(e).slice(0, 200) + "</code>"
-    );
-  }
+function fijar(pct, txt) {
+  if (pct !== null) progreso.style.width = Math.max(0, Math.min(100, pct)) + "%";
+  if (txt !== null && txt !== undefined) estado.textContent = txt;
 }
 
-archivo.addEventListener("change", () => {
-  btn.disabled = !archivo.files.length;
-  if (archivo.files.length) {
-    const f = archivo.files[0];
-    estado.textContent = `${f.name} — ${(f.size / 1048576).toFixed(0)} MB. Listo para transcribir.`;
-  }
-});
+function reloj(s) {
+  const dd = (n, d = 2) => String(Math.floor(n)).padStart(d, "0");
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), g = s % 60;
+  return `${dd(h)}:${dd(m)}:${dd(g)}.${dd((g % 1) * 1000, 3)}`;
+}
+const relojCorto = (s) => reloj(s).slice(0, 8);
 
-// "12:30" o "1:05:20" -> segundos
 function aSegundos(txt) {
   if (!txt || !txt.trim()) return null;
   const p = txt.trim().split(":").map(Number);
@@ -194,148 +231,612 @@ function aSegundos(txt) {
   return p[0];
 }
 
-function reloj(s) {
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), g = s % 60;
-  const dd = (n, d = 2) => String(Math.floor(n)).padStart(d, "0");
-  return `${dd(h)}:${dd(m)}:${dd(g)}.${dd((g % 1) * 1000, 3)}`;
-}
+const esContenedorMP4 = (f) =>
+  /\.(mp4|m4a|m4v|mov)$/i.test(f.name) || /mp4|quicktime|m4a/i.test(f.type || "");
 
-function fijar(pct, txt) {
-  progreso.style.width = Math.max(0, Math.min(100, pct)) + "%";
-  if (txt) estado.textContent = txt;
-}
+// ===========================================================================
+// Diagnostico visible desde el primer segundo: sin sorpresas a mitad del proceso
+// ===========================================================================
+(function diagnostico() {
+  const marca = (b) => b ? '<span class="si">disponible</span>' : '<span class="no">no disponible</span>';
+  $("diag").innerHTML =
+    `<b>WebAssembly</b> ${marca(cap.wasm)} — motor de transcripcion<br>` +
+    `<b>WebCodecs</b> ${marca(cap.webcodecs)} — decodificacion por trozos, sin limite de tamaño<br>` +
+    `<b>WebGPU</b> ${marca(cap.webgpu)} — acelera la transcripcion varias veces<br>` +
+    `<b>Web Audio</b> ${marca(cap.audioCtx)} — metodo de respaldo<br>` +
+    `<b>Protocolo</b> <code>${location.protocol}</code>`;
 
-// Decodifica el audio directamente a 16 kHz mono, que es lo que espera Whisper.
-// Hacerlo así en vez de decodificar a 48 kHz estéreo reduce la memoria a la sexta parte.
-async function extraerAudio(file, desde, hasta) {
-  fijar(6, "Leyendo el archivo…");
-  const datos = await file.arrayBuffer();
-
-  fijar(14, "Decodificando el audio a 16 kHz mono… (puede tardar en archivos largos)");
-  const ctx = new OfflineAudioContext(1, 1, 16000);
-  const buf = await ctx.decodeAudioData(datos);
-
-  let audio;
-  if (buf.numberOfChannels > 1) {
-    const a = buf.getChannelData(0), b = buf.getChannelData(1);
-    audio = new Float32Array(a.length);
-    for (let i = 0; i < a.length; i++) audio[i] = (a[i] + b[i]) / 2;
-  } else {
-    audio = buf.getChannelData(0);
+  if (location.protocol === "file:") {
+    $("aviso_protocolo").innerHTML =
+      '<div class="nota mal"><b>Estas abriendo esta pagina con doble clic y asi no puede funcionar.</b><br>' +
+      'Con <code>file://</code> el navegador bloquea los procesos en segundo plano que necesita el motor.' +
+      '<br><br><b>Solucion:</b> cierra esta pestaña y abre <code>Transcriptor.bat</code>, ' +
+      'que esta en esta misma carpeta.</div>';
+    btn.disabled = true; archivo.disabled = true;
+    return;
   }
 
-  const total = audio.length / 16000;
-  const ini = desde != null ? Math.floor(desde * 16000) : 0;
-  const fin = hasta != null ? Math.min(audio.length, Math.floor(hasta * 16000)) : audio.length;
+  if (!cap.webcodecs) {
+    $("aviso_compat").innerHTML =
+      '<div class="nota avi"><b>Este navegador no trae WebCodecs.</b> Funciona igual, pero con el ' +
+      'metodo de respaldo: carga todo el audio en memoria y puede fallar con grabaciones de mas de ' +
+      'una hora. Para archivos grandes usa Chrome, Edge, Safari 16.4 o superior, o una version ' +
+      'reciente de Firefox.</div>';
+  }
+})();
 
-  if (ini >= fin) throw new Error("El tiempo de inicio es posterior al de fin.");
-
-  const recorte = audio.slice(ini, fin);
-  fijar(22, `Audio listo: ${(recorte.length / 16000 / 60).toFixed(1)} min de ${(total / 60).toFixed(1)} min totales.`);
-  return { audio: recorte, desplazamiento: ini / 16000 };
+// ===========================================================================
+// Carga perezosa de dependencias (solo cuando de verdad se van a usar)
+// ===========================================================================
+async function cargarTranscriptor(modelo, alProgreso) {
+  const mod = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2/dist/transformers.min.js");
+  return await mod.pipeline("automatic-speech-recognition", modelo, {
+    device: cap.webgpu ? "webgpu" : "wasm",
+    dtype:  cap.webgpu ? "fp32"   : "q8",
+    progress_callback: alProgreso,
+  });
 }
 
+// MP4Box es un bundle clasico: publica su global solo si se ejecuta como
+// <script> normal. Con import() se carga, pero window.MP4Box queda undefined,
+// porque el codigo de un modulo no escribe en el objeto global.
+function inyectarScript(src) {
+  return new Promise((ok, mal) => {
+    const s = document.createElement("script");
+    s.src = src;
+    s.onload = ok;
+    s.onerror = () => mal(new Error("no se pudo cargar " + src));
+    document.head.appendChild(s);
+  });
+}
+
+const CDN_MP4BOX = [
+  "https://cdn.jsdelivr.net/npm/mp4box@0.5.2/dist/mp4box.all.min.js",
+  "https://unpkg.com/mp4box@0.5.2/dist/mp4box.all.min.js",
+];
+
+async function cargarMP4Box() {
+  if (MP4Box) return MP4Box;
+  for (const src of CDN_MP4BOX) {
+    try {
+      await inyectarScript(src);
+      if (window.MP4Box && window.MP4Box.createFile) {
+        MP4Box = window.MP4Box;
+        return MP4Box;
+      }
+    } catch (_) { /* se prueba el siguiente CDN */ }
+  }
+  throw new Error("MP4BOX_NO_CARGA");
+}
+
+// ===========================================================================
+// Remuestreo a 16 kHz mono.
+// Se promedian todas las muestras que caen dentro de cada paso (filtro de caja).
+// Actua como paso-bajo rudimentario: evita el aliasing que produciria tomar
+// una muestra de cada tres a secas.
+// ===========================================================================
+function remuestrear(canales, tasaOrigen) {
+  const nc = canales.length;
+  const n  = canales[0].length;
+
+  if (nc === 1 && tasaOrigen === TASA) return canales[0].slice();   // ya viene bien
+
+  const razon   = tasaOrigen / TASA;
+  const salidaN = Math.floor(n / razon);
+  const out     = new Float32Array(salidaN);
+
+  for (let i = 0; i < salidaN; i++) {
+    const ini = Math.floor(i * razon);
+    const fin = Math.max(ini + 1, Math.min(n, Math.floor((i + 1) * razon)));
+    let suma = 0, cuenta = 0;
+    for (let j = ini; j < fin; j++) {
+      for (let c = 0; c < nc; c++) suma += canales[c][j];
+      cuenta += nc;
+    }
+    out[i] = cuenta ? suma / cuenta : 0;
+  }
+  return out;
+}
+
+// ===========================================================================
+// RUTA A - Streaming: MP4Box demultiplexa y WebCodecs decodifica.
+//
+// El archivo se lee en porciones de 1 MB, nunca entero. Antes de cada porcion
+// se comprueban dos frenos: que el transcriptor no vaya retrasado, y que el
+// decodificador no tenga trabajo acumulado. Eso mantiene la memoria acotada.
+// ===========================================================================
+async function decodificarStreaming(file, alTrozo, alAvance, permiso) {
+  const MB  = await cargarMP4Box();
+  const mp4 = MB.createFile();
+
+  let decoder = null;
+  let duracionTotal = 0;
+  let fallo = null;
+  let resuelto = false;        // ¿llego a dispararse onReady?
+  let rechazar = null;         // para poder abortar si el lector termina antes
+
+  const preparado = new Promise((resolve, reject) => {
+    rechazar = (e) => { if (!resuelto) { resuelto = true; reject(e); } };
+    const terminar = (v) => { if (!resuelto) { resuelto = true; resolve(v); } };
+
+    mp4.onError = (e) => { fallo = new Error("MP4BOX: " + e); rechazar(fallo); };
+
+    mp4.onReady = (info) => {
+      try {
+        const pista = info.audioTracks && info.audioTracks[0];
+        if (!pista) throw new Error("SIN_AUDIO");
+
+        duracionTotal = info.duration / info.timescale;
+
+        // AAC necesita su DecoderSpecificInfo; otros codecs no la llevan.
+        let descripcion;
+        try {
+          const t = mp4.getTrackById(pista.id);
+          for (const entrada of t.mdia.minf.stbl.stsd.entries) {
+            const caja = entrada.esds || (entrada.wave && entrada.wave.esds);
+            if (caja) { descripcion = new Uint8Array(caja.esd.descs[0].descs[0].data); break; }
+          }
+        } catch (_) { /* sin descripcion: el decodificador lo intentara igual */ }
+
+        decoder = new AudioDecoder({
+          output: (datos) => {
+            try {
+              const canales = [];
+              for (let c = 0; c < datos.numberOfChannels; c++) {
+                const buf = new Float32Array(datos.numberOfFrames);
+                datos.copyTo(buf, { planeIndex: c, format: "f32-planar" });
+                canales.push(buf);
+              }
+              alTrozo(remuestrear(canales, datos.sampleRate));
+            } catch (e) {
+              fallo = e;
+            } finally {
+              datos.close();          // liberar siempre, tambien si algo falla
+            }
+          },
+          error: (e) => { fallo = e; },
+        });
+
+        const cfg = {
+          codec: pista.codec,
+          sampleRate: pista.audio.sample_rate,
+          numberOfChannels: pista.audio.channel_count,
+        };
+        if (descripcion) cfg.description = descripcion;
+        decoder.configure(cfg);
+
+        mp4.setExtractionOptions(pista.id, null, { nbSamples: 200 });
+        mp4.start();
+        terminar({ duracionTotal });
+      } catch (e) {
+        fallo = e;
+        rechazar(e);
+      }
+    };
+
+    mp4.onSamples = (id, usuario, muestras) => {
+      if (cancelar || fallo || !muestras.length) return;
+      for (const m of muestras) {
+        decoder.decode(new EncodedAudioChunk({
+          type: m.is_sync ? "key" : "delta",
+          timestamp: (m.cts * 1e6) / m.timescale,
+          duration:  (m.duration * 1e6) / m.timescale,
+          data: m.data,
+        }));
+      }
+      const ultima = muestras[muestras.length - 1];
+      // Soltar las muestras ya entregadas: MP4Box deja de retenerlas en RAM.
+      try { mp4.releaseUsedSamples(id, ultima.number); } catch (_) {}
+      if (duracionTotal) alAvance(ultima.cts / ultima.timescale, duracionTotal);
+    };
+  });
+
+  // Segundo freno: esperar a que el decodificador vacie su propia cola.
+  // Se usa el evento "dequeue" cuando existe, para no volver a depender de
+  // temporizadores; si el navegador no lo emite, se comprueba al ceder el hilo.
+  const esperarDecodificador = async () => {
+    while (decoder && decoder.decodeQueueSize > TOPE_DECODER) {
+      if (cancelar || fallo) return false;
+      if (!(await permiso())) return false;
+      await new Promise((r) => {
+        let hecho = false;
+        const listo = () => {
+          if (hecho) return;
+          hecho = true;
+          try { decoder.removeEventListener("dequeue", vigilar); } catch (_) {}
+          r();
+        };
+        const vigilar = () => { if (decoder.decodeQueueSize <= TOPE_DECODER) listo(); };
+        try { decoder.addEventListener("dequeue", vigilar); } catch (_) {}
+        cederHilo().then(listo);       // respaldo: siempre acaba resolviendo
+      });
+    }
+    return true;
+  };
+
+  // Lectura del archivo por porciones. Nunca rechaza: los fallos se guardan en
+  // errLector, para que un error de lectura no deje `preparado` esperando.
+  const TROZO = TROZO_MB * 1024 * 1024;
+  let offset = 0;
+  let errLector = null;
+  const alimentar = (async () => {
+    try {
+      while (offset < file.size) {
+        if (cancelar || fallo) break;
+        if (!(await permiso())) break;
+        if (!(await esperarDecodificador())) break;
+        const buf = await file.slice(offset, offset + TROZO).arrayBuffer();
+        buf.fileStart = offset;
+        mp4.appendBuffer(buf);
+        offset += TROZO;
+        await cederHilo();                       // devolver el hilo a la interfaz
+      }
+      try { mp4.flush(); } catch (_) {}
+    } catch (e) {
+      errLector = e;
+    } finally {
+      // Si se acabo de leer y MP4Box nunca encontro la pista, hay que desbloquear
+      // a quien espera `preparado`; si no, la pagina se quedaria colgada.
+      if (!resuelto) rechazar(errLector || new Error("MP4_SIN_INDICE"));
+    }
+  })();
+
+  try {
+    const info = await preparado;                // ya no puede colgarse
+    await alimentar;
+    if (errLector) throw errLector;
+    if (fallo) throw fallo;
+    if (decoder && decoder.state === "configured") await decoder.flush();
+    return info;
+  } finally {
+    if (decoder && decoder.state !== "closed") {
+      try { decoder.close(); } catch (_) {}
+    }
+  }
+}
+
+// ===========================================================================
+// RUTA B - Respaldo con decodeAudioData, para contenedores que no son MP4
+// o navegadores sin WebCodecs. Carga todo en memoria: solo archivos pequeños.
+// ===========================================================================
+async function decodificarCompleto(file, alTrozo) {
+  let datos;
+  try {
+    datos = await file.arrayBuffer();
+  } catch (e) {
+    throw new Error("SIN_MEMORIA");
+  }
+
+  const Ctx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  if (!Ctx) throw new Error("SIN_WEB_AUDIO");
+
+  // Al pedir el contexto a 16 kHz, el propio navegador remuestrea al decodificar.
+  const ctx = new Ctx(1, 1, TASA);
+  let buf;
+  try {
+    buf = await ctx.decodeAudioData(datos);
+  } catch (e) {
+    throw new Error(/memor|allocat/i.test(String(e && e.message)) ? "SIN_MEMORIA"
+                                                                 : "FORMATO_NO_SOPORTADO");
+  }
+  if (!buf || buf.length === 0) throw new Error("SIN_AUDIO");
+
+  const canales = [];
+  for (let c = 0; c < buf.numberOfChannels; c++) canales.push(buf.getChannelData(c));
+  alTrozo(remuestrear(canales, buf.sampleRate));   // aqui solo mezcla a mono
+  return { duracionTotal: buf.length / buf.sampleRate };
+}
+
+// ===========================================================================
+// Orquestacion
+// ===========================================================================
 btn.addEventListener("click", async () => {
   btn.disabled = true;
+  parar.style.display = "inline-block";
+  cancelar = false;
   segmentos = [];
   salida.textContent = "";
   $("copiar").disabled = $("txt").disabled = $("vtt").disabled = true;
 
-  try {
-    const desde = aSegundos($("desde").value);
-    const hasta = aSegundos($("hasta").value);
-    const { audio, desplazamiento } = await extraerAudio(archivo.files[0], desde, hasta);
+  const file  = archivo.files[0];
+  const desde = aSegundos($("desde").value) ?? 0;
+  const hasta = aSegundos($("hasta").value);
 
-    const usarGPU = !!navigator.gpu;
-    fijar(26, `Cargando el modelo (${usarGPU ? "WebGPU" : "CPU"})… la primera vez tarda.`);
+  if (hasta !== null && hasta <= desde) {
+    fijar(0, "Rango de tiempo invalido.");
+    salida.textContent =
+      "Los tiempos no son validos: «Hasta» debe ser mayor que «Desde».\n\n" +
+      `Recibido: desde ${relojCorto(desde)}, hasta ${relojCorto(hasta)}.`;
+    btn.disabled = false; parar.style.display = "none";
+    return;
+  }
 
-    const transcriptor = await pipeline(
-      "automatic-speech-recognition",
-      $("modelo").value,
-      {
-        device: usarGPU ? "webgpu" : "wasm",
-        dtype: usarGPU ? "fp32" : "q8",
-        progress_callback: (p) => {
-          if (p.status === "progress" && p.total) {
-            fijar(26 + (p.loaded / p.total) * 14, `Descargando ${p.file} — ${Math.round(p.loaded / p.total * 100)} %`);
-          }
-        },
+  // --- Cola de audio ------------------------------------------------------
+  //
+  // Buffer fijo con dos indices, no un array que se rehace. El decodificador
+  // entrega un fotograma cada ~21 ms de audio, asi que reconstruir el buffer en
+  // cada entrega costaria una copia completa unas 47 veces por segundo de
+  // audio: cuadratico, y con el heap disparado. Con indices, anexar y consumir
+  // son de coste constante.
+  let cola = new Float32Array(TOPE_COLA + MUESTRAS_VENTANA * 2);
+  let ini = 0, fin = 0;             // los datos validos viven en [ini, fin)
+  let posSegundos = 0;              // instante al que corresponde cola[ini]
+  let primeraVentana = true;
+  let duracionTotal = 0;
+  let decodificando = true;
+  let bucleVivo = true;
+
+  // El avance lo marca el demultiplexado y el recuento lo marca la
+  // transcripcion, que va por detras. Se guardan los dos para que la linea de
+  // estado pueda repintarse desde cualquiera de los dos sin quedarse vieja.
+  let segLeidos = 0, segTotales = 0;
+  const pintarEstado = () => {
+    if (!segTotales) return;
+    fijar(18 + (segLeidos / segTotales) * 77,
+          `Procesando ${relojCorto(segLeidos)} de ${relojCorto(segTotales)}` +
+          ` — ${segmentos.length} segmento${segmentos.length === 1 ? "" : "s"}`);
+  };
+
+  const hayDatos = crearSeñal();    // el decodificador avisa al transcriptor
+  const hayHueco = crearSeñal();    // el transcriptor avisa al lector
+
+  despertarTodo = () => { hayDatos.despertar(); hayHueco.despertar(); };
+
+  const disponible = () => fin - ini;
+
+  const anexar = (nuevo) => {
+    if (fin + nuevo.length > cola.length) {
+      cola.copyWithin(0, ini, fin);              // compactar hacia el principio
+      fin -= ini; ini = 0;
+      if (fin + nuevo.length > cola.length) {    // solo si de verdad no cabe
+        const mayor = new Float32Array(Math.max(cola.length * 2, fin + nuevo.length));
+        mayor.set(cola.subarray(0, fin));
+        cola = mayor;
       }
-    );
+    }
+    cola.set(nuevo, fin);
+    fin += nuevo.length;
+    hayDatos.despertar();
+  };
 
-    fijar(42, "Transcribiendo… el texto irá apareciendo abajo.");
+  const consumir = (n) => {
+    ini += n;
+    if (ini >= fin) { ini = 0; fin = 0; }
+    hayHueco.despertar();
+  };
 
-    const duracion = audio.length / 16000;
-    const salidaModelo = await transcriptor(audio, {
-      language: $("idioma").value,
-      task: "transcribe",
-      chunk_length_s: 30,
-      stride_length_s: 5,
-      return_timestamps: true,
-      callback_function: (x) => {
-        // avance aproximado mientras procesa
-        const t = x?.[0]?.output_token_ids?.length || 0;
-        fijar(Math.min(96, 42 + t / 12), null);
-      },
+  // Freno del lector: espera mientras el transcriptor va retrasado.
+  // Devuelve false cuando ya no tiene sentido seguir leyendo.
+  const permiso = async () => {
+    while (disponible() > TOPE_COLA && bucleVivo && !cancelar) await hayHueco.esperar();
+    return bucleVivo && !cancelar;
+  };
+
+  try {
+    // ---- 1. Motor de transcripcion -------------------------------------
+    fijar(2, "Cargando el motor… la primera vez descarga el modelo, luego queda en cache.");
+    transcriptor = await cargarTranscriptor($("modelo").value, (p) => {
+      if (p.status === "progress" && p.total) {
+        fijar(2 + (p.loaded / p.total) * 16,
+              `Descargando ${p.file} — ${Math.round(p.loaded / p.total * 100)} %`);
+      }
     });
 
-    segmentos = (salidaModelo.chunks || []).map((c) => ({
-      ini: (c.timestamp?.[0] ?? 0) + desplazamiento,
-      fin: (c.timestamp?.[1] ?? 0) + desplazamiento,
-      texto: c.text.trim(),
-    }));
+    // ---- 2. Transcripcion de una ventana --------------------------------
+    async function transcribirVentana(pcm, inicioSeg, esPrimera) {
+      const out = await transcriptor(pcm, {
+        language: $("idioma").value,
+        task: "transcribe",
+        return_timestamps: true,
+        chunk_length_s: VENTANA_S,
+      });
 
-    if (!segmentos.length && salidaModelo.text) {
-      segmentos = [{ ini: desplazamiento, fin: desplazamiento + duracion, texto: salidaModelo.text.trim() }];
+      const trozos = (out.chunks && out.chunks.length)
+        ? out.chunks
+        : (out.text ? [{ timestamp: [0, pcm.length / TASA], text: out.text }] : []);
+
+      for (const c of trozos) {
+        const arranque = (c.timestamp && c.timestamp[0] != null) ? c.timestamp[0] : 0;
+        // En las ventanas siguientes se descarta lo que cae dentro del solape:
+        // ese audio ya se transcribio al final de la ventana anterior.
+        if (!esPrimera && arranque < SOLAPE_S * 0.75) continue;
+        const texto = (c.text || "").trim();
+        if (!texto) continue;
+        const remate = (c.timestamp && c.timestamp[1] != null) ? c.timestamp[1] : arranque;
+        segmentos.push({ ini: arranque + inicioSeg, fin: remate + inicioSeg, texto });
+      }
+
+      salida.textContent = segmentos.map(s => `[${relojCorto(s.ini)}]  ${s.texto}`).join("\n");
+      salida.scrollTop = salida.scrollHeight;
+      pintarEstado();
     }
 
-    salida.textContent = segmentos
-      .map((s) => `[${reloj(s.ini).slice(0, 8)}]  ${s.texto}`)
-      .join("\n");
+    // ---- 3. Bucle de ventanas, en paralelo a la decodificacion -----------
+    const bucle = (async () => {
+      try {
+        while (true) {
+          if (cancelar) break;
 
-    fijar(100, `Listo. ${segmentos.length} segmentos transcritos.`);
+          // Esperar a tener una ventana completa, salvo que ya no venga mas audio
+          if (disponible() < MUESTRAS_VENTANA && decodificando) { await hayDatos.esperar(); continue; }
+          if (disponible() === 0) { if (decodificando) { await hayDatos.esperar(); continue; } break; }
+
+          const n = Math.min(disponible(), MUESTRAS_VENTANA);
+          const inicioSeg = posSegundos;
+          const finSeg = inicioSeg + n / TASA;
+
+          // Solo se transcribe lo que cae dentro del rango pedido
+          const dentro = finSeg > desde && (hasta === null || inicioSeg < hasta);
+          if (dentro) {
+            await transcribirVentana(cola.slice(ini, ini + n), inicioSeg, primeraVentana);
+            primeraVentana = false;
+          } else {
+            await cederHilo();   // ceder el hilo aunque se salte la ventana
+          }
+
+          // Avanzar dejando el solape, y LIBERAR lo ya procesado
+          const avance = Math.max(1, n - MUESTRAS_SOLAPE);
+          consumir(avance);
+          posSegundos += avance / TASA;
+
+          if (hasta !== null && posSegundos >= hasta) break;
+        }
+      } finally {
+        bucleVivo = false;       // libera el freno del lector
+        hayHueco.despertar();
+      }
+    })();
+
+    // ---- 4. Decodificacion ----------------------------------------------
+    const puedeStream = cap.webcodecs && esContenedorMP4(file);
+    fijar(18, puedeStream
+      ? "Decodificando por trozos… la memoria se mantiene constante."
+      : "Decodificando el audio completo… (metodo de respaldo)");
+
+    const alTrozo = (pcm) => { if (!cancelar) anexar(pcm); };
+    const alAvance = (seg, total) => {
+      duracionTotal = total;
+      segLeidos = seg; segTotales = total;
+      pintarEstado();
+    };
+
+    try {
+      const info = puedeStream
+        ? await decodificarStreaming(file, alTrozo, alAvance, permiso)
+        : await decodificarCompleto(file, alTrozo);
+      duracionTotal = info.duracionTotal || duracionTotal;
+    } finally {
+      decodificando = false;     // el bucle ya puede vaciar lo que quede
+      hayDatos.despertar();
+    }
+
+    await bucle;
+
+    if (!segmentos.length) throw new Error(cancelar ? "CANCELADO" : "SIN_VOZ");
+
+    fijar(100, `Listo: ${segmentos.length} segmentos` +
+               (duracionTotal ? ` sobre ${relojCorto(duracionTotal)} de grabacion.` : "."));
     $("copiar").disabled = $("txt").disabled = $("vtt").disabled = false;
 
   } catch (e) {
     console.error(e);
-    estado.textContent = "Error: " + e.message;
-    salida.textContent =
-      "No se pudo completar.\n\n" +
-      "Causas frecuentes:\n" +
-      "  • El navegador no es Chrome o Edge.\n" +
-      "  • El archivo es muy largo y se quedó sin memoria: usa los campos «Desde» y «Hasta».\n" +
-      "  • El archivo no tiene pista de audio.\n" +
-      "  • Sin internet en la primera ejecución (hace falta para bajar el modelo).\n\n" +
-      "Detalle: " + e.message;
-    fijar(0, null);
+    mostrarError(e);
   } finally {
+    bucleVivo = false;
+    decodificando = false;
+    despertarTodo();
     btn.disabled = false;
+    parar.style.display = "none";
   }
 });
 
+parar.addEventListener("click", () => {
+  cancelar = true;
+  despertarTodo();               // desbloquear a quien este esperando una señal
+  fijar(null, "Deteniendo… se conserva lo transcrito hasta ahora.");
+  if (segmentos.length) $("copiar").disabled = $("txt").disabled = $("vtt").disabled = false;
+});
+
+// ===========================================================================
+// Errores que dicen lo que de verdad paso
+// ===========================================================================
+function mostrarError(e) {
+  const m = String((e && e.message) || e);
+  let titulo, detalle;
+
+  if (m.includes("SIN_AUDIO")) {
+    titulo = "El archivo no tiene pista de audio.";
+    detalle = "El contenedor se leyo bien, pero dentro solo hay video. " +
+              "Comprueba el archivo en un reproductor.";
+  } else if (m.includes("FORMATO_NO_SOPORTADO")) {
+    titulo = "El navegador no sabe decodificar este formato.";
+    detalle = "Formatos que si funcionan: MP4, M4A, MOV, MP3, WAV, OGG y WebM. " +
+              "Los contenedores MKV y AVI no estan soportados de forma nativa.";
+  } else if (m.includes("SIN_MEMORIA")) {
+    titulo = "El navegador se quedo sin memoria.";
+    detalle = "Esto solo ocurre con el metodo de respaldo. Si tu archivo es MP4, MOV o M4A, " +
+              "abrelo en Chrome, Edge, Safari 16.4+ o un Firefox reciente: ahi se activa la " +
+              "decodificacion por trozos y el tamaño deja de importar. Si es MKV o AVI, " +
+              "conviertelo antes a MP4.";
+  } else if (m.includes("SIN_VOZ")) {
+    titulo = "No se detecto voz en el tramo procesado.";
+    detalle = "Si usaste «Desde» y «Hasta», comprueba que ese rango tenga habla. " +
+              "Tambien puede ser que el audio este en silencio o demasiado bajo.";
+  } else if (m.includes("CANCELADO")) {
+    titulo = "Transcripcion detenida.";
+    detalle = "Se paro antes de generar texto.";
+  } else if (m.includes("SIN_WEB_AUDIO")) {
+    titulo = "Este navegador no tiene Web Audio.";
+    detalle = "Es demasiado antiguo. Usa una version actual de Chrome, Edge, Firefox o Safari.";
+  } else if (m.includes("MP4BOX_NO_CARGA")) {
+    titulo = "No se pudo descargar el demultiplexador MP4Box.";
+    detalle = "Hace falta conexion a internet la primera vez. Comprueba tambien que ningun " +
+              "bloqueador este cortando cdn.jsdelivr.net ni unpkg.com.";
+  } else if (m.includes("MP4_SIN_INDICE")) {
+    titulo = "Se leyo el archivo entero y no aparecio el indice del MP4.";
+    detalle = "Suele significar que el archivo esta incompleto o cortado. " +
+              "Pruebalo primero en un reproductor.";
+  } else if (m.includes("MP4BOX")) {
+    titulo = "No se pudo leer la estructura interna del MP4.";
+    detalle = "El archivo puede estar incompleto o dañado. Detalle: " + m;
+  } else if (/import|fetch|network|Failed to fetch|NetworkError/i.test(m)) {
+    titulo = "No se pudo descargar el motor o el modelo.";
+    detalle = "Hace falta internet en la primera ejecucion; despues queda en cache. Detalle: " + m;
+  } else if (/memor|allocation|out of/i.test(m)) {
+    titulo = "El navegador se quedo sin memoria.";
+    detalle = "Prueba con el modelo Tiny, o cierra otras pestañas. Detalle: " + m;
+  } else if (/Unsupported|not supported|NotSupportedError/i.test(m)) {
+    titulo = "El codec de audio de este archivo no esta soportado.";
+    detalle = "Convierte el archivo a MP4 con audio AAC. Detalle: " + m;
+  } else {
+    titulo = "No se pudo completar la transcripcion.";
+    detalle = "Detalle tecnico: " + m;
+  }
+
+  salida.textContent = titulo + "\n\n" + detalle;
+  fijar(0, titulo);
+}
+
+// ===========================================================================
+// Seleccion de archivo y exportacion
+// ===========================================================================
+archivo.addEventListener("change", () => {
+  btn.disabled = !archivo.files.length;
+  if (!archivo.files.length) return;
+  const f = archivo.files[0];
+  const mb = f.size / 1048576;
+  const via = (cap.webcodecs && esContenedorMP4(f))
+    ? "se procesara por trozos, sin limite de tamaño"
+    : "se usara el metodo de respaldo, que carga todo en memoria";
+  estado.textContent = `${f.name} — ${mb.toFixed(0)} MB. ${via}.`;
+});
+
 function descargar(nombre, contenido) {
+  const url = URL.createObjectURL(new Blob([contenido], { type: "text/plain;charset=utf-8" }));
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([contenido], { type: "text/plain;charset=utf-8" }));
-  a.download = nombre;
-  a.click();
-  URL.revokeObjectURL(a.href);
+  a.href = url; a.download = nombre;
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
 }
 
 $("copiar").addEventListener("click", async () => {
-  await navigator.clipboard.writeText(segmentos.map((s) => s.texto).join(" "));
-  $("copiar").textContent = "Copiado";
+  try {
+    await navigator.clipboard.writeText(segmentos.map(s => s.texto).join(" "));
+    $("copiar").textContent = "Copiado";
+  } catch (_) {
+    $("copiar").textContent = "No se pudo copiar";
+  }
   setTimeout(() => ($("copiar").textContent = "Copiar"), 1600);
 });
 
 $("txt").addEventListener("click", () => {
-  descargar("transcripcion.txt", segmentos.map((s) => `[${reloj(s.ini).slice(0, 8)}] ${s.texto}`).join("\n"));
+  descargar("transcripcion.txt",
+    segmentos.map(s => `[${relojCorto(s.ini)}] ${s.texto}`).join("\n"));
 });
 
 $("vtt").addEventListener("click", () => {
-  const vtt = "WEBVTT\n\n" + segmentos
-    .map((s, i) => `${i + 1}\n${reloj(s.ini)} --> ${reloj(s.fin)}\n${s.texto}\n`)
-    .join("\n");
-  descargar("transcripcion.vtt", vtt);
+  descargar("transcripcion.vtt", "WEBVTT\n\n" + segmentos
+    .map((s, i) => `${i + 1}\n${reloj(s.ini)} --> ${reloj(s.fin)}\n${s.texto}\n`).join("\n"));
 });
 </script>
 </body>

@@ -3,8 +3,8 @@
 Convierte la voz de un video o audio en texto **sin subir el archivo a ningún servidor**.
 Todo ocurre dentro de tu navegador.
 
-Nació de una necesidad concreta: transcribir la grabación de una clase de dos horas sin
-mandarla a un servicio de terceros ni pagar por minuto.
+Nació de una necesidad concreta: transcribir la grabación de una clase de dos horas y media
+sin mandarla a un servicio de terceros ni pagar por minuto.
 
 ---
 
@@ -23,6 +23,7 @@ vez, queda en caché, y a partir de ahí funciona **sin internet**.
 | El archivo no sale de tu máquina | ✅ |
 | Gratis y sin límite de minutos | ✅ |
 | Funciona sin conexión (tras la primera vez) | ✅ |
+| El tamaño del archivo no importa | ✅ |
 | Sin instalar nada más que Python | ✅ |
 
 ---
@@ -34,14 +35,14 @@ vez, queda en caché, y a partir de ahí funciona **sin internet**.
 3. Se abre el navegador. Elige el archivo, el modelo y el idioma.
 4. **Transcribir**.
 
-Al terminar puedes copiar el texto o descargarlo como `.txt` o `.vtt` (subtítulos con marcas
-de tiempo).
+El texto va apareciendo mientras avanza, ventana por ventana. Al terminar puedes copiarlo o
+descargarlo como `.txt` o `.vtt` (subtítulos con marcas de tiempo).
 
 ### Recortar por tiempo
 
-Los campos **Desde** y **Hasta** (formato `mm:ss`) transcriben solo un tramo. En una grabación
-larga esto es la diferencia entre esperar media hora y esperar dos minutos — y evita que el
-navegador se quede sin memoria.
+Los campos **Desde** y **Hasta** (formato `mm:ss`) transcriben solo un tramo. Ya **no** hacen
+falta para que el archivo quepa en memoria; sirven únicamente para ahorrar tiempo cuando solo
+te interesa una parte.
 
 ---
 
@@ -53,13 +54,21 @@ navegador se quede sin memoria.
 | **Base** | ~150 MB | **Equilibrio recomendado** |
 | Small | ~500 MB | Audio difícil, varios interlocutores, ruido |
 
+La transcripción va aproximadamente a tiempo real con el modelo Base y unas tres veces más
+rápido con Tiny (medido con WebGPU disponible). Una grabación de dos horas con Base tarda,
+por tanto, unas dos horas.
+
 ---
 
 ## Requisitos
 
-- **Chrome** o **Edge**. Con WebGPU disponible va varias veces más rápido; si no, cae a CPU.
+- **Chrome**, **Edge**, **Safari 16.4+** o un **Firefox** reciente. Con WebGPU disponible va
+  varias veces más rápido; si no, cae a CPU.
 - **Python** instalado (solo para servir la página localmente).
 - Internet **la primera vez**, para descargar el modelo.
+
+La página muestra al abrirse qué tiene tu navegador y qué no, para que no te enteres a mitad
+del proceso.
 
 ---
 
@@ -91,25 +100,74 @@ transcriptor-local/
 └── README.md
 ```
 
-No hay build, ni `npm install`, ni dependencias que instalar. `transcriptor.html` es un
-archivo autocontenido de unas 300 líneas.
+No hay build, ni `npm install`, ni dependencias que instalar.
 
 ---
 
 ## Detalles técnicos
 
-**Decodificación del audio.** El archivo se decodifica directamente a 16 kHz mono usando un
-`OfflineAudioContext` creado a esa frecuencia, en vez de decodificar a 48 kHz estéreo y
-convertir después. Reduce la memoria a la sexta parte, que en un video de una hora es la
-diferencia entre funcionar y que la pestaña se caiga.
+### El problema del tamaño
 
-**Transcripción larga.** Whisper procesa ventanas de 30 segundos. Se usa `chunk_length_s: 30`
-con `stride_length_s: 5`, de modo que las ventanas se solapan y no se pierden palabras en los
-cortes.
+La primera versión hacía lo obvio: leer el archivo entero con `arrayBuffer()` y pasárselo a
+`decodeAudioData()`. Con un MP4 de 395 MB eso significa cientos de megabytes de archivo más
+todo el audio descomprimido a la vez, y la pestaña se caía. Peor aún, el error que salía era
+engañoso, porque el fallo se manifestaba como un audio de cero muestras.
 
-**Marcas de tiempo.** Con `return_timestamps: true` cada segmento trae su intervalo, que es lo
-que permite generar el `.vtt`. Si se recortó por tiempo, se suma el desplazamiento para que
-las marcas correspondan al video original y no al fragmento.
+La versión actual **no carga el archivo nunca entero**:
+
+1. **`file.slice()`** lee el MP4 en porciones de 1 MB.
+2. **MP4Box.js** demultiplexa esas porciones y va soltando los paquetes de audio.
+   `releaseUsedSamples()` libera los que ya se entregaron.
+3. **WebCodecs (`AudioDecoder`)** descomprime paquete a paquete. Cada `AudioData` se convierte
+   a 16 kHz mono y se cierra inmediatamente.
+4. El PCM se acumula en un búfer de tamaño fijo hasta completar una ventana de 30 segundos,
+   se transcribe, y **se descarta**.
+
+Resultado medido sobre un MP4 real de **395 MB / 2 h 37 min**: para transcribir un tramo de
+dos minutos y medio se leyeron **71 MB (18 %)** del archivo y el pico de memoria fue de
+**336 MB**, la mayor parte del propio modelo. La versión anterior ni siquiera llegaba a
+empezar.
+
+### Los dos frenos
+
+Que la memoria quede acotada no sale gratis: hay que frenar al productor.
+
+- **Freno de la cola de audio.** El lector se detiene mientras haya más de dos minutos de
+  audio decodificado esperando turno.
+- **Freno del decodificador.** Este es el que no es obvio. `AudioDecoder.decode()` acepta
+  trabajo sin límite y devuelve el control enseguida, así que vigilar solo el audio ya
+  decodificado no sirve: en una prueba, el archivo entero acabó encolado *dentro* del
+  decodificador mientras la cola de audio parecía vacía, con 637 MB de memoria. Hay que
+  vigilar también `decodeQueueSize`.
+
+### Nada de `setTimeout` en el bucle
+
+La coordinación entre el lector y el transcriptor se hace con señales explícitas
+(promesas que el productor resuelve), no sondeando con temporizadores.
+
+El motivo es concreto: en una pestaña de segundo plano el navegador estrangula `setTimeout`
+hasta una vez por minuto. Con temporizadores, cambiar de pestaña durante una transcripción
+larga la dejaba prácticamente parada. Para ceder el hilo sin temporizadores se usa
+`MessageChannel`, que no sufre ese recorte.
+
+### El búfer de audio
+
+El decodificador entrega un fotograma cada ~21 ms de audio. Reconstruir el búfer en cada
+entrega costaba una copia completa unas 47 veces por segundo de audio: comportamiento
+cuadrático que disparaba la memoria a 1,4 GB y frenaba todo. El búfer es ahora fijo con dos
+índices, así que anexar y consumir son de coste constante.
+
+### Otros detalles
+
+- **Ventanas y solape.** Se transcriben ventanas de 30 s con 2 s de solape; lo que cae dentro
+  del solape se descarta en la ventana siguiente para no duplicar frases.
+- **Remuestreo.** Se promedian las muestras que caen en cada paso (filtro de caja) en lugar de
+  tomar una de cada tres: actúa como paso-bajo rudimentario y evita el aliasing.
+- **Marcas de tiempo.** Con `return_timestamps: true` cada segmento trae su intervalo, al que
+  se suma el desplazamiento de la ventana para que corresponda al video original.
+- **Respaldo.** Para MKV, AVI o navegadores sin WebCodecs se usa `decodeAudioData`, que sí
+  carga todo en memoria. La página avisa de cuál de las dos rutas va a usar en cuanto eliges
+  el archivo.
 
 ---
 
@@ -118,8 +176,9 @@ las marcas correspondan al video original y no al fragmento.
 | Síntoma | Causa |
 |---|---|
 | Aviso rojo al abrir | Lo abriste con doble clic; usa `Transcriptor.bat` |
-| «No se pudo cargar el motor» | Sin internet en la primera ejecución, o red que bloquea el CDN |
-| Se queda sin memoria | Video muy largo: usa **Desde** y **Hasta** |
+| «No se pudo descargar el motor» | Sin internet en la primera ejecución, o red que bloquea el CDN |
+| «El navegador se quedó sin memoria» | Es un formato sin ruta de streaming (MKV, AVI): conviértelo a MP4 |
+| «El archivo no tiene pista de audio» | El contenedor solo trae video |
 | No encuentra Python | Instálalo marcando *Add Python to PATH* |
 | Transcripción imprecisa | Prueba el modelo Small, o revisa que el idioma sea el correcto |
 
@@ -127,6 +186,7 @@ las marcas correspondan al video original y no al fragmento.
 
 ## Licencia
 
-MIT. El modelo Whisper es de OpenAI (MIT) y transformers.js de Hugging Face (Apache 2.0).
+MIT. El modelo Whisper es de OpenAI (MIT), transformers.js de Hugging Face (Apache 2.0) y
+MP4Box.js de Telecom Paris (BSD-3).
 
 Hecho por [Cristian Carrera](https://github.com/Criscarr26).
