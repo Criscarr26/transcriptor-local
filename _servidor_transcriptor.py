@@ -19,6 +19,25 @@ URL = f"http://127.0.0.1:{PUERTO}/transcriptor.html"
 
 
 class Silencioso(http.server.SimpleHTTPRequestHandler):
+    def end_headers(self):
+        # Sin esto el navegador se queda con la copia vieja de la pagina.
+        # SimpleHTTPRequestHandler solo manda Last-Modified, y ante la falta de
+        # Cache-Control el navegador aplica caducidad heuristica: da por buena
+        # su copia sin volver a preguntar. Al actualizar el transcriptor seguia
+        # apareciendo la version anterior.
+        self.send_header("Cache-Control", "no-store, must-revalidate")
+        self.send_header("Pragma", "no-cache")
+        self.send_header("Expires", "0")
+        super().end_headers()
+
+    def send_head(self):
+        # Tampoco vale con responder 304 a un If-Modified-Since: hay que
+        # entregar el archivo de nuevo siempre. (self.headers es un
+        # email.message.Message: se borra con del, no tiene pop.)
+        del self.headers["If-Modified-Since"]
+        del self.headers["If-None-Match"]
+        return super().send_head()
+
     def log_message(self, *a):
         pass
 
