@@ -157,6 +157,27 @@ entrega costaba una copia completa unas 47 veces por segundo de audio: comportam
 cuadrático que disparaba la memoria a 1,4 GB y frenaba todo. El búfer es ahora fijo con dos
 índices, así que anexar y consumir son de coste constante.
 
+### Sobrevivir a una grabación de horas
+
+Que la memoria esté acotada no basta si el proceso dura dos horas y media: en ese tiempo pasan
+cosas. El navegador trae un **ahorro de memoria** que descarta pestañas de segundo plano cuando
+el equipo va justo de RAM, y cuando lo hace la página desaparece sin dejar error ni informe de
+fallo — parece que «se paró» sin motivo.
+
+Tres medidas, de menos a más fiable:
+
+1. **Wake Lock**, para que la pantalla no se apague.
+2. **Un tono inaudible** mientras trabaja (volumen 1/10000). El navegador no descarta una
+   pestaña que está emitiendo sonido. Por eso aparece el icono de altavoz en la pestaña.
+3. **Guardado automático tras cada ventana.** Las dos anteriores son peticiones al navegador y
+   puede ignorarlas; esta no depende de él. Al reabrir la página, si quedó una transcripción a
+   medias, se ofrece recuperarla y se indica en qué minuto poner «Desde» para continuar.
+
+Además, la línea de estado muestra el tiempo transcurrido y una estimación de lo que falta. La
+estimación se calcula con el ritmo real de la **transcripción**, no con la posición del
+demultiplexado: cuando se usa «Desde», el demux corre muy por delante y una regla de tres sobre
+su posición da tiempos sin sentido.
+
 ### Otros detalles
 
 - **Ventanas y solape.** Se transcriben ventanas de 30 s con 2 s de solape; lo que cae dentro
@@ -176,6 +197,9 @@ cuadrático que disparaba la memoria a 1,4 GB y frenaba todo. El búfer es ahora
 | Síntoma | Causa |
 |---|---|
 | Aviso rojo al abrir | Lo abriste con doble clic; usa `Transcriptor.bat` |
+| Se paró solo a mitad | El navegador durmió la pestaña por falta de memoria. Reabre la página y recupera lo guardado; desactiva el ahorro de memoria para este sitio |
+| Sale el icono de altavoz | Es el tono inaudible que evita que duerman la pestaña. Normal |
+| Aparece la página vieja tras actualizar | Recarga con `Ctrl` + `Shift` + `R` |
 | «No se pudo descargar el motor» | Sin internet en la primera ejecución, o red que bloquea el CDN |
 | «El navegador se quedó sin memoria» | Es un formato sin ruta de streaming (MKV, AVI): conviértelo a MP4 |
 | «El archivo no tiene pista de audio» | El contenedor solo trae video |
