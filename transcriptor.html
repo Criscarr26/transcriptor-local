@@ -75,9 +75,15 @@
     en ventanas de 30 segundos: cada ventana se descarta en cuanto se convierte en texto. La memoria
     usada no depende del tamaño del archivo, asi que una grabacion de tres horas gasta lo mismo que
     una de tres minutos.
+    <br><br>
+    <b>En grabaciones de horas:</b> mientras trabaja, la pestaña emite un tono inaudible para que el
+    navegador no la duerma por falta de memoria — por eso veras el icono de altavoz. Ademas, el texto
+    se guarda despues de cada ventana: si algo la interrumpe, al volver a abrir esta pagina se te
+    ofrece recuperar lo transcrito.
   </div>
 
   <div id="aviso_compat"></div>
+  <div id="aviso_recuperar"></div>
 
   <div class="panel">
     <label>Compatibilidad de este navegador</label>
@@ -172,8 +178,14 @@ const TOPE_COLA = MUESTRAS_VENTANA * 4;
 // dentro del decodificador aunque la cola de audio este vacia.
 const TOPE_DECODER = 300;
 
+// Clave del guardado automatico. Una transcripcion larga puede durar horas y
+// no debe perderse porque el navegador duerma la pestaña, se cierre el
+// portatil o falte memoria.
+const CLAVE_GUARDADO = "transcriptor.parcial";
+
 let segmentos = [];
 let cancelar = false;
+let enMarcha = false;
 let transcriptor = null;
 let MP4Box = null;
 let despertarTodo = () => {};      // lo rellena cada ejecucion; lo usa "Detener"
@@ -222,6 +234,16 @@ function reloj(s) {
 }
 const relojCorto = (s) => reloj(s).slice(0, 8);
 
+// Duracion en lenguaje llano, para la linea de estado. "00:01" no dice nada;
+// "1 min 20 s" si.
+function duracionCorta(s) {
+  s = Math.max(0, Math.round(s));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), g = s % 60;
+  if (h) return `${h} h ${String(m).padStart(2, "0")} min`;
+  if (m) return `${m} min ${String(g).padStart(2, "0")} s`;
+  return `${g} s`;
+}
+
 function aSegundos(txt) {
   if (!txt || !txt.trim()) return null;
   const p = txt.trim().split(":").map(Number);
@@ -233,6 +255,118 @@ function aSegundos(txt) {
 
 const esContenedorMP4 = (f) =>
   /\.(mp4|m4a|m4v|mov)$/i.test(f.name) || /mp4|quicktime|m4a/i.test(f.type || "");
+
+// ===========================================================================
+// Mantener la pestaña despierta.
+//
+// El navegador trae un "ahorro de memoria" que descarta pestañas de segundo
+// plano cuando el equipo va justo de RAM, y entonces el proceso se corta sin
+// aviso ni mensaje de error. Dos medidas:
+//
+//   1. Wake Lock, para que la pantalla no se apague.
+//   2. Un tono inaudible. El navegador no descarta una pestaña que esta
+//      emitiendo sonido; por eso aparecera el altavoz en la pestaña. El
+//      volumen es 1/10000, asi que no se oye.
+//
+// Ninguna de las dos es infalible: siguen siendo una peticion al navegador.
+// Por eso ademas se guarda el avance (ver guardarAvance).
+// ===========================================================================
+let bloqueoPantalla = null;
+let audioVivo = null;
+
+async function mantenerDespierta() {
+  try {
+    if (navigator.wakeLock && !bloqueoPantalla) {
+      bloqueoPantalla = await navigator.wakeLock.request("screen");
+    }
+  } catch (_) { /* el navegador puede negarlo; no es critico */ }
+
+  try {
+    if (!audioVivo) {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const vol = ctx.createGain();
+      vol.gain.value = 0.0001;            // audible para el navegador, no para ti
+      osc.frequency.value = 440;
+      osc.connect(vol).connect(ctx.destination);
+      osc.start();
+      audioVivo = { ctx, osc };
+    }
+  } catch (_) { /* sin audio se sigue igual, solo con menos proteccion */ }
+}
+
+async function dejarDormir() {
+  try { if (bloqueoPantalla) { await bloqueoPantalla.release(); } } catch (_) {}
+  bloqueoPantalla = null;
+  try { if (audioVivo) { audioVivo.osc.stop(); await audioVivo.ctx.close(); } } catch (_) {}
+  audioVivo = null;
+}
+
+// Si el sistema retira el Wake Lock al minimizar, se vuelve a pedir al volver.
+document.addEventListener("visibilitychange", () => {
+  if (enMarcha && document.visibilityState === "visible" && !bloqueoPantalla) {
+    mantenerDespierta();
+  }
+});
+
+// ===========================================================================
+// Guardado automatico del avance
+// ===========================================================================
+let avisadoSinEspacio = false;
+
+function guardarAvance(nombre, duracion, posicion) {
+  if (!segmentos.length) return;
+  try {
+    localStorage.setItem(CLAVE_GUARDADO, JSON.stringify({
+      archivo: nombre, duracion, posicion,
+      cuando: new Date().toISOString(),
+      segmentos,
+    }));
+  } catch (e) {
+    // Si no cabe (localStorage ronda los 5 MB) se avisa una sola vez, en vez
+    // de fallar en silencio y hacer creer que hay copia.
+    if (!avisadoSinEspacio) {
+      avisadoSinEspacio = true;
+      console.warn("No se pudo guardar el avance:", e);
+    }
+  }
+}
+
+const olvidarAvance = () => { try { localStorage.removeItem(CLAVE_GUARDADO); } catch (_) {} };
+
+function ofrecerRecuperacion() {
+  let g;
+  try { g = JSON.parse(localStorage.getItem(CLAVE_GUARDADO) || "null"); } catch (_) { return; }
+  if (!g || !g.segmentos || !g.segmentos.length) return;
+
+  const caja = document.createElement("div");
+  caja.className = "nota avi";
+  const hasta = relojCorto(g.posicion || 0);
+  const cuando = new Date(g.cuando).toLocaleString();
+  caja.innerHTML =
+    `<b>Hay una transcripcion a medias sin terminar.</b><br>` +
+    `<code>${g.archivo}</code> — ${g.segmentos.length} segmentos, hasta ${hasta}. ` +
+    `Guardada el ${cuando}.<br><br>` +
+    `<button id="recuperar">Recuperar ese texto</button> ` +
+    `<button id="descartar" class="sec">Descartar</button>`;
+  $("aviso_recuperar").appendChild(caja);
+
+  $("recuperar").addEventListener("click", () => {
+    segmentos = g.segmentos;
+    salida.textContent = segmentos.map(s => `[${relojCorto(s.ini)}]  ${s.texto}`).join("\n");
+    $("copiar").disabled = $("txt").disabled = $("vtt").disabled = false;
+    fijar(0, `Recuperados ${segmentos.length} segmentos (hasta ${hasta}). ` +
+             `Para seguir desde ahi, pon ${hasta.slice(0, 5)} en «Desde».`);
+    caja.remove();
+  });
+
+  $("descartar").addEventListener("click", () => { olvidarAvance(); caja.remove(); });
+}
+
+// No perder horas de trabajo por cerrar la pestaña sin querer.
+window.addEventListener("beforeunload", (e) => {
+  if (enMarcha) { e.preventDefault(); e.returnValue = ""; }
+});
 
 // ===========================================================================
 // Diagnostico visible desde el primer segundo: sin sorpresas a mitad del proceso
@@ -263,6 +397,8 @@ const esContenedorMP4 = (f) =>
       'una hora. Para archivos grandes usa Chrome, Edge, Safari 16.4 o superior, o una version ' +
       'reciente de Firefox.</div>';
   }
+
+  ofrecerRecuperacion();   // ¿quedo algo a medias de la vez anterior?
 })();
 
 // ===========================================================================
@@ -538,6 +674,7 @@ btn.addEventListener("click", async () => {
   salida.textContent = "";
   $("copiar").disabled = $("txt").disabled = $("vtt").disabled = true;
 
+  const inicioReloj = performance.now();
   const file  = archivo.files[0];
   const desde = aSegundos($("desde").value) ?? 0;
   const hasta = aSegundos($("hasta").value);
@@ -570,11 +707,31 @@ btn.addEventListener("click", async () => {
   // transcripcion, que va por detras. Se guardan los dos para que la linea de
   // estado pueda repintarse desde cualquiera de los dos sin quedarse vieja.
   let segLeidos = 0, segTotales = 0;
+
+  // Para estimar lo que falta hay que medir el ritmo de la TRANSCRIPCION, no
+  // el del demultiplexado: cuando se usa «Desde», el demux corre muy por
+  // delante y una regla de tres sobre su posicion da tiempos absurdos.
+  let audioTranscrito = 0;      // segundos de audio realmente pasados por Whisper
+  let msTranscribiendo = 0;     // tiempo de reloj dedicado a ello
+
   const pintarEstado = () => {
     if (!segTotales) return;
+
+    // El tiempo transcurrido y el que falta se muestran siempre: en una tarea
+    // de horas es la unica forma de distinguir "va lento" de "se colgo".
+    const transcurrido = (performance.now() - inicioReloj) / 1000;
+    let falta = "";
+    if (audioTranscrito > 60 && msTranscribiendo > 0) {
+      const ritmo = audioTranscrito / (msTranscribiendo / 1000);   // audio por segundo
+      const objetivo = Math.min(hasta ?? segTotales, segTotales);
+      const pendiente = Math.max(0, objetivo - Math.max(desde, posSegundos));
+      if (pendiente > 0) falta = ` · faltan ~${duracionCorta(pendiente / ritmo)}`;
+    }
+
     fijar(18 + (segLeidos / segTotales) * 77,
           `Procesando ${relojCorto(segLeidos)} de ${relojCorto(segTotales)}` +
-          ` — ${segmentos.length} segmento${segmentos.length === 1 ? "" : "s"}`);
+          ` — ${segmentos.length} segmento${segmentos.length === 1 ? "" : "s"}` +
+          ` · llevas ${duracionCorta(transcurrido)}${falta}`);
   };
 
   const hayDatos = crearSeñal();    // el decodificador avisa al transcriptor
@@ -613,6 +770,9 @@ btn.addEventListener("click", async () => {
   };
 
   try {
+    enMarcha = true;
+    await mantenerDespierta();   // que el navegador no duerma la pestaña
+
     // ---- 1. Motor de transcripcion -------------------------------------
     fijar(2, "Cargando el motor… la primera vez descarga el modelo, luego queda en cache.");
     transcriptor = await cargarTranscriptor($("modelo").value, (p) => {
@@ -624,12 +784,15 @@ btn.addEventListener("click", async () => {
 
     // ---- 2. Transcripcion de una ventana --------------------------------
     async function transcribirVentana(pcm, inicioSeg, esPrimera) {
+      const t0 = performance.now();
       const out = await transcriptor(pcm, {
         language: $("idioma").value,
         task: "transcribe",
         return_timestamps: true,
         chunk_length_s: VENTANA_S,
       });
+      msTranscribiendo += performance.now() - t0;
+      audioTranscrito += pcm.length / TASA;
 
       const trozos = (out.chunks && out.chunks.length)
         ? out.chunks
@@ -649,6 +812,9 @@ btn.addEventListener("click", async () => {
       salida.textContent = segmentos.map(s => `[${relojCorto(s.ini)}]  ${s.texto}`).join("\n");
       salida.scrollTop = salida.scrollHeight;
       pintarEstado();
+      // Copia de seguridad tras cada ventana: si esto se corta a las dos horas,
+      // el texto de esas dos horas sigue estando.
+      guardarAvance(file.name, duracionTotal, inicioSeg + VENTANA_S);
     }
 
     // ---- 3. Bucle de ventanas, en paralelo a la decodificacion -----------
@@ -714,17 +880,22 @@ btn.addEventListener("click", async () => {
 
     if (!segmentos.length) throw new Error(cancelar ? "CANCELADO" : "SIN_VOZ");
 
+    const tardo = duracionCorta((performance.now() - inicioReloj) / 1000);
     fijar(100, `Listo: ${segmentos.length} segmentos` +
-               (duracionTotal ? ` sobre ${relojCorto(duracionTotal)} de grabacion.` : "."));
+               (duracionTotal ? ` sobre ${relojCorto(duracionTotal)} de grabacion` : "") +
+               `, en ${tardo}.`);
     $("copiar").disabled = $("txt").disabled = $("vtt").disabled = false;
+    olvidarAvance();          // termino bien: ya no hace falta la copia
 
   } catch (e) {
     console.error(e);
     mostrarError(e);
   } finally {
+    enMarcha = false;
     bucleVivo = false;
     decodificando = false;
     despertarTodo();
+    dejarDormir();
     btn.disabled = false;
     parar.style.display = "none";
   }
@@ -732,7 +903,9 @@ btn.addEventListener("click", async () => {
 
 parar.addEventListener("click", () => {
   cancelar = true;
+  enMarcha = false;
   despertarTodo();               // desbloquear a quien este esperando una señal
+  dejarDormir();
   fijar(null, "Deteniendo… se conserva lo transcrito hasta ahora.");
   if (segmentos.length) $("copiar").disabled = $("txt").disabled = $("vtt").disabled = false;
 });
