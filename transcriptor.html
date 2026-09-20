@@ -114,11 +114,11 @@
 
     <div class="fila">
       <div>
-        <label for="desde">4. Desde (opcional) — <code>mm:ss</code></label>
+        <label for="desde">4. Desde (opcional) — <code>mm:ss</code> o <code>h:mm:ss</code></label>
         <input type="text" id="desde" placeholder="ej. 12:30">
       </div>
       <div>
-        <label for="hasta">Hasta (opcional) — <code>mm:ss</code></label>
+        <label for="hasta">Hasta (opcional) — <code>mm:ss</code> o <code>h:mm:ss</code></label>
         <input type="text" id="hasta" placeholder="ej. 21:00">
       </div>
     </div>
@@ -184,6 +184,8 @@ const TOPE_DECODER = 300;
 const CLAVE_GUARDADO = "transcriptor.parcial";
 
 let segmentos = [];
+let finTranscrito = 0;             // instante donde acaba lo ya transcrito
+let archivoTranscrito = "";        // a que archivo pertenece ese texto
 let cancelar = false;
 let enMarcha = false;
 let transcriptor = null;
@@ -353,10 +355,14 @@ function ofrecerRecuperacion() {
 
   $("recuperar").addEventListener("click", () => {
     segmentos = g.segmentos;
+    finTranscrito = segmentos.reduce((m, x) => Math.max(m, x.fin || 0), 0);
+    archivoTranscrito = g.archivo || "";
     salida.textContent = segmentos.map(s => `[${relojCorto(s.ini)}]  ${s.texto}`).join("\n");
     $("copiar").disabled = $("txt").disabled = $("vtt").disabled = false;
+    // El tiempo va completo (h:mm:ss) a proposito: «Desde» lee "00:06" como seis
+    // segundos, asi que sugerirlo recortado hacia reempezar casi desde el principio.
     fijar(0, `Recuperados ${segmentos.length} segmentos (hasta ${hasta}). ` +
-             `Para seguir desde ahi, pon ${hasta.slice(0, 5)} en «Desde».`);
+             `Para seguir desde ahi, pon ${hasta} en «Desde»; lo nuevo se añade a este texto.`);
     caja.remove();
   });
 
@@ -670,14 +676,28 @@ btn.addEventListener("click", async () => {
   btn.disabled = true;
   parar.style.display = "inline-block";
   cancelar = false;
-  segmentos = [];
-  salida.textContent = "";
-  $("copiar").disabled = $("txt").disabled = $("vtt").disabled = true;
 
   const inicioReloj = performance.now();
   const file  = archivo.files[0];
   const desde = aSegundos($("desde").value) ?? 0;
   const hasta = aSegundos($("hasta").value);
+
+  // Continuar una transcripcion recuperada es el caso normal despues de un corte:
+  // mismo archivo y un «Desde» donde aquella se quedo. Entonces el texto anterior se
+  // conserva y lo nuevo se le añade. Antes se borraba siempre y, como el guardado
+  // automatico reescribe la copia tras la primera ventana, se perdian las dos cosas.
+  // Si «Desde» apunta mas atras, se empieza de cero: el texto viejo taparia lo nuevo.
+  const continuacion = segmentos.length > 0 && desde > 0 &&
+                       archivoTranscrito === file.name && desde >= finTranscrito - VENTANA_S;
+  if (continuacion) {
+    salida.textContent = segmentos.map(s => `[${relojCorto(s.ini)}]  ${s.texto}`).join("\n");
+  } else {
+    segmentos = [];
+    finTranscrito = 0;
+    salida.textContent = "";
+  }
+  archivoTranscrito = file.name;
+  $("copiar").disabled = $("txt").disabled = $("vtt").disabled = true;
 
   if (hasta !== null && hasta <= desde) {
     fijar(0, "Rango de tiempo invalido.");
@@ -698,7 +718,6 @@ btn.addEventListener("click", async () => {
   let cola = new Float32Array(TOPE_COLA + MUESTRAS_VENTANA * 2);
   let ini = 0, fin = 0;             // los datos validos viven en [ini, fin)
   let posSegundos = 0;              // instante al que corresponde cola[ini]
-  let primeraVentana = true;
   let duracionTotal = 0;
   let decodificando = true;
   let bucleVivo = true;
@@ -769,6 +788,20 @@ btn.addEventListener("click", async () => {
     return bucleVivo && !cancelar;
   };
 
+  // Vigilante. Cuando al equipo le falta memoria, la inferencia puede quedarse
+  // colgada sin lanzar ningun error: la pagina se quedaba con la barra a medias,
+  // en silencio, y parecia que seguia trabajando. Esto al menos lo dice.
+  let ultimoAvance = performance.now();
+  const vigilante = setInterval(() => {
+    if (!enMarcha) return;
+    const parado = (performance.now() - ultimoAvance) / 1000;
+    if (parado > 90) {
+      fijar(null, `Lleva ${duracionCorta(parado)} sin avanzar. Suele ser falta de memoria: ` +
+                  `cierra otras pestañas o prueba con un modelo mas pequeño. ` +
+                  `Lo transcrito hasta ahora esta guardado.`);
+    }
+  }, 15000);
+
   try {
     enMarcha = true;
     await mantenerDespierta();   // que el navegador no duerma la pestaña
@@ -783,7 +816,7 @@ btn.addEventListener("click", async () => {
     });
 
     // ---- 2. Transcripcion de una ventana --------------------------------
-    async function transcribirVentana(pcm, inicioSeg, esPrimera) {
+    async function transcribirVentana(pcm, inicioSeg) {
       const t0 = performance.now();
       const out = await transcriptor(pcm, {
         language: $("idioma").value,
@@ -800,13 +833,31 @@ btn.addEventListener("click", async () => {
 
       for (const c of trozos) {
         const arranque = (c.timestamp && c.timestamp[0] != null) ? c.timestamp[0] : 0;
-        // En las ventanas siguientes se descarta lo que cae dentro del solape:
-        // ese audio ya se transcribio al final de la ventana anterior.
-        if (!esPrimera && arranque < SOLAPE_S * 0.75) continue;
+        const cierraSolo = !!(c.timestamp && c.timestamp[1] != null);
+        const remate = cierraSolo ? c.timestamp[1] : arranque;
+        const ini = arranque + inicioSeg;
+        const fin = Math.max(remate + inicioSeg, ini);
+
+        // Se descarta lo ya transcrito mirando donde TERMINA el segmento, no donde
+        // empieza. Whisper abre casi siempre su primer segmento en 0.00, asi que
+        // filtrar por el arranque tiraba ese segmento entero en cada ventana -aunque
+        // trajera medio minuto de habla- y faltaba texto en cada salto. Un segmento
+        // sin cierre no se descarta nunca: mejor repetir una frase que perderla.
+        if (cierraSolo && fin <= finTranscrito + 0.2) continue;
+
         const texto = (c.text || "").trim();
         if (!texto) continue;
-        const remate = (c.timestamp && c.timestamp[1] != null) ? c.timestamp[1] : arranque;
-        segmentos.push({ ini: arranque + inicioSeg, fin: remate + inicioSeg, texto });
+
+        // Sobre los silencios el modelo se engancha y repite la misma frase decenas
+        // de veces. Si el segmento repite el anterior se alarga aquel, en vez de
+        // llenar la transcripcion de lineas identicas.
+        const previo = segmentos[segmentos.length - 1];
+        if (previo && previo.texto === texto) {
+          previo.fin = Math.max(previo.fin, fin);
+        } else {
+          segmentos.push({ ini, fin, texto });
+        }
+        finTranscrito = Math.max(finTranscrito, fin);
       }
 
       salida.textContent = segmentos.map(s => `[${relojCorto(s.ini)}]  ${s.texto}`).join("\n");
@@ -815,6 +866,7 @@ btn.addEventListener("click", async () => {
       // Copia de seguridad tras cada ventana: si esto se corta a las dos horas,
       // el texto de esas dos horas sigue estando.
       guardarAvance(file.name, duracionTotal, inicioSeg + VENTANA_S);
+      ultimoAvance = performance.now();
     }
 
     // ---- 3. Bucle de ventanas, en paralelo a la decodificacion -----------
@@ -834,8 +886,7 @@ btn.addEventListener("click", async () => {
           // Solo se transcribe lo que cae dentro del rango pedido
           const dentro = finSeg > desde && (hasta === null || inicioSeg < hasta);
           if (dentro) {
-            await transcribirVentana(cola.slice(ini, ini + n), inicioSeg, primeraVentana);
-            primeraVentana = false;
+            await transcribirVentana(cola.slice(ini, ini + n), inicioSeg);
           } else {
             await cederHilo();   // ceder el hilo aunque se salte la ventana
           }
@@ -891,6 +942,7 @@ btn.addEventListener("click", async () => {
     console.error(e);
     mostrarError(e);
   } finally {
+    clearInterval(vigilante);
     enMarcha = false;
     bucleVivo = false;
     decodificando = false;

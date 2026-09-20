@@ -40,7 +40,8 @@ descargarlo como `.txt` o `.vtt` (subtítulos con marcas de tiempo).
 
 ### Recortar por tiempo
 
-Los campos **Desde** y **Hasta** (formato `mm:ss`) transcriben solo un tramo. Ya **no** hacen
+Los campos **Desde** y **Hasta** (formato `mm:ss`, o `h:mm:ss` para pasar de la hora)
+transcriben solo un tramo. Ya **no** hacen
 falta para que el archivo quepa en memoria; sirven únicamente para ahorrar tiempo cuando solo
 te interesa una parte.
 
@@ -171,7 +172,12 @@ Tres medidas, de menos a más fiable:
    pestaña que está emitiendo sonido. Por eso aparece el icono de altavoz en la pestaña.
 3. **Guardado automático tras cada ventana.** Las dos anteriores son peticiones al navegador y
    puede ignorarlas; esta no depende de él. Al reabrir la página, si quedó una transcripción a
-   medias, se ofrece recuperarla y se indica en qué minuto poner «Desde» para continuar.
+   medias, se ofrece recuperarla y se indica en qué minuto poner «Desde» para continuar. Ese
+   texto ya no se pierde al volver a pulsar *Transcribir*: si la nueva pasada es del mismo
+   archivo y empieza más adelante, lo nuevo se le añade en vez de reemplazarlo.
+4. **Un vigilante.** Si una ventana se queda sin avanzar más de minuto y medio —la inferencia
+   puede colgarse cuando al equipo le falta memoria— la línea de estado lo dice, en lugar de
+   quedarse en silencio aparentando que trabaja.
 
 Además, la línea de estado muestra el tiempo transcurrido y una estimación de lo que falta. La
 estimación se calcula con el ritmo real de la **transcripción**, no con la posición del
@@ -180,8 +186,13 @@ su posición da tiempos sin sentido.
 
 ### Otros detalles
 
-- **Ventanas y solape.** Se transcriben ventanas de 30 s con 2 s de solape; lo que cae dentro
-  del solape se descarta en la ventana siguiente para no duplicar frases.
+- **Ventanas y solape.** Se transcriben ventanas de 30 s con 2 s de solape. Para no duplicar
+  frases se descarta lo que ya estaba transcrito, mirando dónde **termina** cada segmento y no
+  dónde empieza: Whisper abre casi siempre su primer segmento en 0.00, así que filtrar por el
+  arranque tiraba entero el primer segmento de cada ventana —durase lo que durase— y faltaba
+  texto en cada salto.
+- **Frases repetidas.** Sobre los silencios el modelo se engancha y devuelve la misma frase una
+  y otra vez. Las repeticiones consecutivas se colapsan en un solo segmento.
 - **Remuestreo.** Se promedian las muestras que caen en cada paso (filtro de caja) en lugar de
   tomar una de cada tres: actúa como paso-bajo rudimentario y evita el aliasing.
 - **Marcas de tiempo.** Con `return_timestamps: true` cada segmento trae su intervalo, al que
@@ -198,6 +209,7 @@ su posición da tiempos sin sentido.
 |---|---|
 | Aviso rojo al abrir | Lo abriste con doble clic; usa `Transcriptor.bat` |
 | Se paró solo a mitad | El navegador durmió la pestaña por falta de memoria. Reabre la página y recupera lo guardado; desactiva el ahorro de memoria para este sitio |
+| Dice que lleva rato sin avanzar | La inferencia se atascó, casi siempre por falta de memoria: cierra otras pestañas o baja de modelo. Lo transcrito está guardado |
 | Sale el icono de altavoz | Es el tono inaudible que evita que duerman la pestaña. Normal |
 | Aparece la página vieja tras actualizar | Recarga con `Ctrl` + `Shift` + `R` |
 | «No se pudo descargar el motor» | Sin internet en la primera ejecución, o red que bloquea el CDN |
