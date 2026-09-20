@@ -193,6 +193,9 @@ su posición da tiempos sin sentido.
   texto en cada salto.
 - **Frases repetidas.** Sobre los silencios el modelo se engancha y devuelve la misma frase una
   y otra vez. Las repeticiones consecutivas se colapsan en un solo segmento.
+- **Precisión de los pesos.** Con WebGPU el codificador va en `fp32` y el decodificador en `q4`.
+  Entero en `fp32`, el modelo Small ocupa casi 1 GB sobre una gráfica integrada —que tira de la
+  RAM del equipo— y la transcripción se cuelga a mitad sin dar ningún error.
 - **Remuestreo.** Se promedian las muestras que caen en cada paso (filtro de caja) en lugar de
   tomar una de cada tres: actúa como paso-bajo rudimentario y evita el aliasing.
 - **Marcas de tiempo.** Con `return_timestamps: true` cada segmento trae su intervalo, al que

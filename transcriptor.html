@@ -414,7 +414,11 @@ async function cargarTranscriptor(modelo, alProgreso) {
   const mod = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2/dist/transformers.min.js");
   return await mod.pipeline("automatic-speech-recognition", modelo, {
     device: cap.webgpu ? "webgpu" : "wasm",
-    dtype:  cap.webgpu ? "fp32"   : "q8",
+    // El decodificador en fp32 es lo que ahoga la memoria: con el modelo Small son
+    // casi 1 GB de pesos sobre una grafica integrada, que tira de la RAM del equipo,
+    // y la transcripcion se cuelga a mitad. En q4 baja a una fraccion y el texto
+    // apenas cambia; es lo que usa la demo de Whisper con WebGPU de Hugging Face.
+    dtype: cap.webgpu ? { encoder_model: "fp32", decoder_model_merged: "q4" } : "q8",
     progress_callback: alProgreso,
   });
 }
