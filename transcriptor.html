@@ -737,6 +737,18 @@ btn.addEventListener("click", async () => {
   let audioTranscrito = 0;      // segundos de audio realmente pasados por Whisper
   let msTranscribiendo = 0;     // tiempo de reloj dedicado a ello
 
+  // El decodificador repinta el estado en cada trozo que lee, asi que un aviso
+  // suelto duraba un instante y nadie lo veia. Ahora el aviso es parte del
+  // mensaje: mientras no se cierre una ventana, viaja pegado a el.
+  const ATASCO_S = 90;
+  const nota = () => {
+    const parado = (performance.now() - ultimoAvance) / 1000;
+    if (parado < ATASCO_S) return "";
+    return ` — lleva ${duracionCorta(parado)} sin cerrar una ventana;` +
+           ` puede ser falta de memoria o un modelo grande para este equipo.` +
+           ` Lo transcrito esta guardado`;
+  };
+
   const pintarEstado = () => {
     if (!segTotales) return;
 
@@ -754,7 +766,7 @@ btn.addEventListener("click", async () => {
     fijar(18 + (segLeidos / segTotales) * 77,
           `Procesando ${relojCorto(segLeidos)} de ${relojCorto(segTotales)}` +
           ` — ${segmentos.length} segmento${segmentos.length === 1 ? "" : "s"}` +
-          ` · llevas ${duracionCorta(transcurrido)}${falta}`);
+          ` · llevas ${duracionCorta(transcurrido)}${falta}${nota()}`);
   };
 
   const hayDatos = crearSeñal();    // el decodificador avisa al transcriptor
@@ -799,12 +811,7 @@ btn.addEventListener("click", async () => {
   const vigilante = setInterval(() => {
     if (!enMarcha) return;
     const parado = (performance.now() - ultimoAvance) / 1000;
-    if (parado > 90) {
-        fijar(null, `Lleva ${duracionCorta(parado)} sin cerrar una ventana. Puede ser ` +
-                    `falta de memoria, o un modelo grande para este equipo: cierra ` +
-                    `otras pestañas o prueba con uno mas pequeño. ` +
-                    `Lo transcrito hasta ahora esta guardado.`);
-    }
+    if (parado > ATASCO_S) pintarEstado();
   }, 15000);
 
   try {

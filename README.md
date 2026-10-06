@@ -179,7 +179,8 @@ Tres medidas, de menos a más fiable:
    puede colgarse cuando al equipo le falta memoria— la línea de estado lo dice, en lugar de
    quedarse en silencio aparentando que trabaja. Solo cuenta el tiempo de la transcripción:
    bajar medio giga de pesos o montarlos en la sesión puede llevar varios minutos la primera
-   vez, y eso no es un atasco.
+   vez, y eso no es un atasco. El aviso viaja pegado al mensaje de estado, porque el
+   decodificador lo repinta cada vez que lee un trozo y un aviso suelto duraba un instante.
 
 Además, la línea de estado muestra el tiempo transcurrido y una estimación de lo que falta. La
 estimación se calcula con el ritmo real de la **transcripción**, no con la posición del
@@ -215,6 +216,7 @@ su posición da tiempos sin sentido.
 | Aviso rojo al abrir | Lo abriste con doble clic; usa `Transcriptor.bat` |
 | Se paró solo a mitad | El navegador durmió la pestaña por falta de memoria. Reabre la página y recupera lo guardado; desactiva el ahorro de memoria para este sitio |
 | Dice que lleva rato sin cerrar una ventana | Falta de memoria, o un modelo demasiado grande para el equipo: cierra otras pestañas o baja de modelo. Lo transcrito está guardado |
+| Se queda en la última ventana con el audio ya leído | Pasa con grabaciones largas: el cierre final puede colgarse. Pulsa **Detener**; el texto se conserva entero y el estado pasa a «Listo» |
 | Sale el icono de altavoz | Es el tono inaudible que evita que duerman la pestaña. Normal |
 | Aparece la página vieja tras actualizar | Recarga con `Ctrl` + `Shift` + `R` |
 | «No se pudo descargar el motor» | Sin internet en la primera ejecución, o red que bloquea el CDN |
