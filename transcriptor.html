@@ -800,9 +800,10 @@ btn.addEventListener("click", async () => {
     if (!enMarcha) return;
     const parado = (performance.now() - ultimoAvance) / 1000;
     if (parado > 90) {
-      fijar(null, `Lleva ${duracionCorta(parado)} sin avanzar. Suele ser falta de memoria: ` +
-                  `cierra otras pestañas o prueba con un modelo mas pequeño. ` +
-                  `Lo transcrito hasta ahora esta guardado.`);
+        fijar(null, `Lleva ${duracionCorta(parado)} sin cerrar una ventana. Puede ser ` +
+                    `falta de memoria, o un modelo grande para este equipo: cierra ` +
+                    `otras pestañas o prueba con uno mas pequeño. ` +
+                    `Lo transcrito hasta ahora esta guardado.`);
     }
   }, 15000);
 
@@ -814,10 +815,14 @@ btn.addEventListener("click", async () => {
     fijar(2, "Cargando el motor… la primera vez descarga el modelo, luego queda en cache.");
     transcriptor = await cargarTranscriptor($("modelo").value, (p) => {
       if (p.status === "progress" && p.total) {
+        // Bajar medio giga es avance, no un atasco: que el vigilante no se queje.
+        ultimoAvance = performance.now();
         fijar(2 + (p.loaded / p.total) * 16,
               `Descargando ${p.file} — ${Math.round(p.loaded / p.total * 100)} %`);
       }
     });
+    // Montar los pesos en la sesion tarda y no avisa; el reloj empieza aqui.
+    ultimoAvance = performance.now();
 
     // ---- 2. Transcripcion de una ventana --------------------------------
     async function transcribirVentana(pcm, inicioSeg) {
