@@ -3,3 +3,4 @@
 *.vtt
 *.txt
 !README.md
+!requirements-dev.txt
