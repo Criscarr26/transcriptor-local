@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>Transcriptor local de video y audio</title>
 <style>
   :root {
@@ -177,6 +178,20 @@ const TOPE_COLA = MUESTRAS_VENTANA * 4;
 // el control enseguida, asi que sin este freno el archivo entero acaba encolado
 // dentro del decodificador aunque la cola de audio este vacia.
 const TOPE_DECODER = 300;
+
+// Decide que hacer con el audio que espera en la cola. `yaTranscritas` son las
+// muestras del principio que pertenecen al solape y ya pasaron por Whisper.
+//
+// Antes el avance era max(1, n - solape). Al quedar solo los 2 s de solape eso daba
+// UNA muestra por vuelta, y el cierre volvia a transcribir lo mismo hasta 32 000
+// veces: parecia que la ultima ventana se habia colgado.
+function planVentana(disponibles, yaTranscritas, decodificando) {
+  if (decodificando && disponibles < MUESTRAS_VENTANA) return { accion: "esperar" };
+  if (disponibles <= yaTranscritas) return { accion: "terminar" };
+  const n = Math.min(disponibles, MUESTRAS_VENTANA);
+  const avance = n > MUESTRAS_SOLAPE ? n - MUESTRAS_SOLAPE : n;
+  return { accion: "transcribir", n, avance, yaTranscritas: n - avance };
+}
 
 // Clave del guardado automatico. Una transcripcion larga puede durar horas y
 // no debe perderse porque el navegador duerma la pestaña, se cierre el
@@ -886,16 +901,18 @@ btn.addEventListener("click", async () => {
     }
 
     // ---- 3. Bucle de ventanas, en paralelo a la decodificacion -----------
+    let yaTranscritas = 0;
     const bucle = (async () => {
       try {
         while (true) {
           if (cancelar) break;
 
           // Esperar a tener una ventana completa, salvo que ya no venga mas audio
-          if (disponible() < MUESTRAS_VENTANA && decodificando) { await hayDatos.esperar(); continue; }
-          if (disponible() === 0) { if (decodificando) { await hayDatos.esperar(); continue; } break; }
+          const plan = planVentana(disponible(), yaTranscritas, decodificando);
+          if (plan.accion === "esperar") { await hayDatos.esperar(); continue; }
+          if (plan.accion === "terminar") break;
 
-          const n = Math.min(disponible(), MUESTRAS_VENTANA);
+          const n = plan.n;
           const inicioSeg = posSegundos;
           const finSeg = inicioSeg + n / TASA;
 
@@ -908,9 +925,9 @@ btn.addEventListener("click", async () => {
           }
 
           // Avanzar dejando el solape, y LIBERAR lo ya procesado
-          const avance = Math.max(1, n - MUESTRAS_SOLAPE);
-          consumir(avance);
-          posSegundos += avance / TASA;
+          consumir(plan.avance);
+          posSegundos += plan.avance / TASA;
+          yaTranscritas = plan.yaTranscritas;
 
           if (hasta !== null && posSegundos >= hasta) break;
         }
