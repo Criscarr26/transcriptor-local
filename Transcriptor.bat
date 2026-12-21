@@ -1,6 +1,6 @@
 @echo off
 chcp 65001 >nul
-title Transcriptor local - no cierres esta ventana
+title Local transcriber - do not close this window
 cd /d "%~dp0"
 
 where py >nul 2>&1
@@ -16,9 +16,9 @@ if %errorlevel%==0 (
 )
 
 echo.
-echo  No se encontro Python en este equipo.
-echo  Instalalo desde https://www.python.org/downloads/
-echo  y marca la casilla "Add Python to PATH" durante la instalacion.
+echo  Python was not found on this computer.
+echo  Install it from https://www.python.org/downloads/
+echo  and tick the "Add Python to PATH" box during setup.
 echo.
 pause
 
