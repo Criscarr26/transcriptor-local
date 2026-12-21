@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<title>Transcriptor local de video y audio</title>
+<title>Local video and audio transcriber</title>
 <style>
   :root {
     --azul: #1f3864; --azul2: #2e5496; --borde: #d8dce3;
@@ -65,89 +65,88 @@
 <body>
 <div class="caja">
 
-  <h1>Transcriptor local de video y audio</h1>
-  <p class="sub">Convierte la voz de un archivo en texto. Todo ocurre dentro de tu navegador:
-     el archivo <b>no se sube a ningun servidor</b>.</p>
+  <h1>Local video and audio transcriber</h1>
+  <p class="sub">Turns the speech in a file into text. Everything happens inside your browser:
+     the file is <b>not uploaded to any server</b>.</p>
 
   <div id="aviso_protocolo"></div>
 
   <div class="nota info">
-    <b>Pensado para archivos grandes.</b> El audio se decodifica <b>por trozos</b> y se transcribe
-    en ventanas de 30 segundos: cada ventana se descarta en cuanto se convierte en texto. La memoria
-    usada no depende del tamaño del archivo, asi que una grabacion de tres horas gasta lo mismo que
-    una de tres minutos.
+    <b>Built for large files.</b> The audio is decoded <b>in chunks</b> and transcribed in
+    30-second windows: each window is discarded as soon as it becomes text. The memory used does
+    not depend on the file size, so a three-hour recording uses the same as a three-minute one.
     <br><br>
-    <b>En grabaciones de horas:</b> mientras trabaja, la pestaña emite un tono inaudible para que el
-    navegador no la duerma por falta de memoria — por eso veras el icono de altavoz. Ademas, el texto
-    se guarda despues de cada ventana: si algo la interrumpe, al volver a abrir esta pagina se te
-    ofrece recuperar lo transcrito.
+    <b>For hours-long recordings:</b> while it works, the tab plays an inaudible tone so the
+    browser does not put it to sleep — that is why you will see the speaker icon. The text is also
+    saved after each window: if something interrupts it, reopening this page offers to recover
+    what was transcribed.
   </div>
 
   <div id="aviso_compat"></div>
   <div id="aviso_recuperar"></div>
 
   <div class="panel">
-    <label>Compatibilidad de este navegador</label>
-    <div id="diag">comprobando…</div>
+    <label>Browser compatibility</label>
+    <div id="diag">checking…</div>
   </div>
 
   <div class="panel">
-    <label for="archivo">1. Archivo de video o audio</label>
+    <label for="archivo">1. Video or audio file</label>
     <input type="file" id="archivo" accept="video/*,audio/*">
 
     <div class="fila" style="margin-top:16px">
       <div>
-        <label for="modelo">2. Modelo</label>
+        <label for="modelo">2. Model</label>
         <select id="modelo">
-          <option value="onnx-community/whisper-tiny">Tiny — rapido, menos preciso (~80 MB)</option>
-          <option value="onnx-community/whisper-base" selected>Base — equilibrado (~150 MB)</option>
-          <option value="onnx-community/whisper-small">Small — preciso, lento (~500 MB)</option>
+          <option value="onnx-community/whisper-tiny">Tiny — fast, less accurate (~80 MB)</option>
+          <option value="onnx-community/whisper-base" selected>Base — balanced (~150 MB)</option>
+          <option value="onnx-community/whisper-small">Small — accurate, slow (~500 MB)</option>
         </select>
       </div>
       <div>
-        <label for="idioma">3. Idioma</label>
+        <label for="idioma">3. Language</label>
         <select id="idioma">
-          <option value="spanish" selected>Español</option>
-          <option value="english">Ingles</option>
+          <option value="spanish" selected>Spanish</option>
+          <option value="english">English</option>
         </select>
       </div>
     </div>
 
     <div class="fila">
       <div>
-        <label for="desde">4. Desde (opcional) — <code>mm:ss</code> o <code>h:mm:ss</code></label>
-        <input type="text" id="desde" placeholder="ej. 12:30">
+        <label for="desde">4. From (optional) — <code>mm:ss</code> or <code>h:mm:ss</code></label>
+        <input type="text" id="desde" placeholder="e.g. 12:30">
       </div>
       <div>
-        <label for="hasta">Hasta (opcional) — <code>mm:ss</code> o <code>h:mm:ss</code></label>
-        <input type="text" id="hasta" placeholder="ej. 21:00">
+        <label for="hasta">To (optional) — <code>mm:ss</code> or <code>h:mm:ss</code></label>
+        <input type="text" id="hasta" placeholder="e.g. 21:00">
       </div>
     </div>
     <p class="ayuda">
-      Ya no hacen falta para que el archivo quepa en memoria. Sirven solo para <b>ahorrar tiempo</b>
-      cuando unicamente te interesa un tramo.
+      They are no longer needed to make the file fit in memory. They only <b>save time</b>
+      when you only care about one stretch.
     </p>
 
-    <button id="btn" disabled>Transcribir</button>
-    <button id="parar" class="sec" style="display:none">Detener</button>
+    <button id="btn" disabled>Transcribe</button>
+    <button id="parar" class="sec" style="display:none">Stop</button>
 
     <div class="barra"><i id="progreso"></i></div>
-    <div id="estado">Selecciona un archivo para empezar.</div>
+    <div id="estado">Choose a file to start.</div>
   </div>
 
   <div class="panel">
-    <label>Transcripcion</label>
-    <div id="salida">El texto ira apareciendo aqui, ventana por ventana, mientras avanza el proceso…</div>
+    <label>Transcript</label>
+    <div id="salida">The text will appear here, window by window, as the process advances…</div>
     <div class="acciones">
-      <button class="sec" id="copiar" disabled>Copiar</button>
-      <button class="sec" id="txt" disabled>Descargar .txt</button>
-      <button class="sec" id="vtt" disabled>Descargar .vtt</button>
+      <button class="sec" id="copiar" disabled>Copy</button>
+      <button class="sec" id="txt" disabled>Download .txt</button>
+      <button class="sec" id="vtt" disabled>Download .vtt</button>
     </div>
   </div>
 
   <p class="pie">
-    Whisper (OpenAI) ejecutado localmente con transformers.js de Hugging Face.<br>
-    Demultiplexado con MP4Box.js y decodificacion con WebCodecs. Ningun dato sale de tu equipo.
+    Whisper (OpenAI) running locally with Hugging Face's transformers.js.<br>
+    Demuxing with MP4Box.js and decoding with WebCodecs. No data leaves your computer.
   </p>
 </div>
 
@@ -162,29 +161,29 @@ const archivo = $("archivo"), btn = $("btn"), parar = $("parar");
 const estado = $("estado"), progreso = $("progreso"), salida = $("salida");
 
 const TASA      = 16000;   // Whisper trabaja siempre a 16 kHz mono
-const VENTANA_S = 30;      // duracion de cada ventana que se transcribe
-const SOLAPE_S  = 2;       // solape entre ventanas, para no partir palabras
-const TROZO_MB  = 1;       // porcion del archivo que se lee de una vez
+const VENTANA_S = 30;      // length of each window that is transcribed
+const SOLAPE_S  = 2;       // overlap between windows, so words are not split
+const TROZO_MB  = 1;       // portion of the file read at once
 
 const MUESTRAS_VENTANA = VENTANA_S * TASA;
 const MUESTRAS_SOLAPE  = SOLAPE_S  * TASA;
 
-// Tope de audio ya decodificado que espera turno para transcribirse:
-// 4 ventanas = 2 minutos = ~7.7 MB.
+// Cap on decoded audio waiting its turn to be transcribed:
+// 4 windows = 2 minutes = ~7.7 MB.
 const TOPE_COLA = MUESTRAS_VENTANA * 4;
 
-// Tope de fotogramas encolados DENTRO del decodificador. Hay que vigilar esto
-// ademas de la cola: AudioDecoder.decode() acepta trabajo sin limite y devuelve
-// el control enseguida, asi que sin este freno el archivo entero acaba encolado
-// dentro del decodificador aunque la cola de audio este vacia.
+// Cap on frames queued INSIDE the decoder. This must be watched as well as
+// the queue: AudioDecoder.decode() accepts unlimited work and returns
+// control right away, so without this brake the whole file ends up queued
+// inside the decoder even when the audio queue is empty.
 const TOPE_DECODER = 300;
 
-// Decide que hacer con el audio que espera en la cola. `yaTranscritas` son las
-// muestras del principio que pertenecen al solape y ya pasaron por Whisper.
+// Decides what to do with the audio waiting in the queue. `yaTranscritas` are the
+// samples at the start that belong to the overlap and already went through Whisper.
 //
-// Antes el avance era max(1, n - solape). Al quedar solo los 2 s de solape eso daba
-// UNA muestra por vuelta, y el cierre volvia a transcribir lo mismo hasta 32 000
-// veces: parecia que la ultima ventana se habia colgado.
+// The step used to be max(1, n - overlap). With only the 2 s of overlap left, that gave
+// ONE sample per pass, and the final step transcribed the same audio up to 32,000
+// times: it looked like the last window had hung.
 function planVentana(disponibles, yaTranscritas, decodificando) {
   if (decodificando && disponibles < MUESTRAS_VENTANA) return { accion: "esperar" };
   if (disponibles <= yaTranscritas) return { accion: "terminar" };
@@ -193,14 +192,14 @@ function planVentana(disponibles, yaTranscritas, decodificando) {
   return { accion: "transcribir", n, avance, yaTranscritas: n - avance };
 }
 
-// Clave del guardado automatico. Una transcripcion larga puede durar horas y
-// no debe perderse porque el navegador duerma la pestaña, se cierre el
-// portatil o falte memoria.
+// Autosave key. A long transcription can take hours and must not be lost
+// because the browser puts the tab to sleep, the laptop is closed or
+// memory runs out.
 const CLAVE_GUARDADO = "transcriptor.parcial";
 
 let segmentos = [];
-let finTranscrito = 0;             // instante donde acaba lo ya transcrito
-let archivoTranscrito = "";        // a que archivo pertenece ese texto
+let finTranscrito = 0;             // point where the transcribed text ends
+let archivoTranscrito = "";        // which file that text belongs to
 let cancelar = false;
 let enMarcha = false;
 let transcriptor = null;
@@ -215,12 +214,12 @@ const cap = {
 };
 
 // ---------------------------------------------------------------------------
-// Ceder el hilo sin usar setTimeout.
+// Yield the thread without using setTimeout.
 //
-// En una pestaña de segundo plano el navegador estrangula los temporizadores
-// (hasta una vez por minuto), y con setTimeout el proceso se arrastraba o se
-// paraba del todo si el usuario cambiaba de pestaña. Los mensajes de
-// MessageChannel no sufren ese recorte.
+// In a background tab the browser throttles timers (down to once a
+// minute), and with setTimeout the process crawled or stopped entirely
+// if the user switched tabs. MessageChannel messages are not
+// throttled that way.
 // ---------------------------------------------------------------------------
 const canal = new MessageChannel();
 const pendientes = [];
@@ -228,8 +227,8 @@ canal.port1.onmessage = () => { const f = pendientes.shift(); if (f) f(); };
 const cederHilo = () => new Promise((r) => { pendientes.push(r); canal.port2.postMessage(0); });
 
 // ---------------------------------------------------------------------------
-// Señal de "ha pasado algo": sustituye al sondeo con temporizadores.
-// Quien espera se duerme de verdad; quien produce lo despierta.
+// "Something happened" signal: replaces polling with timers.
+// The waiter really sleeps; the producer wakes it up.
 // ---------------------------------------------------------------------------
 function crearSeñal() {
   let esperando = [];
@@ -251,8 +250,8 @@ function reloj(s) {
 }
 const relojCorto = (s) => reloj(s).slice(0, 8);
 
-// Duracion en lenguaje llano, para la linea de estado. "00:01" no dice nada;
-// "1 min 20 s" si.
+// Duration in plain words, for the status line. "00:01" says nothing;
+// "1 min 20 s" does.
 function duracionCorta(s) {
   s = Math.max(0, Math.round(s));
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), g = s % 60;
@@ -274,19 +273,19 @@ const esContenedorMP4 = (f) =>
   /\.(mp4|m4a|m4v|mov)$/i.test(f.name) || /mp4|quicktime|m4a/i.test(f.type || "");
 
 // ===========================================================================
-// Mantener la pestaña despierta.
+// Keep the tab awake.
 //
-// El navegador trae un "ahorro de memoria" que descarta pestañas de segundo
-// plano cuando el equipo va justo de RAM, y entonces el proceso se corta sin
-// aviso ni mensaje de error. Dos medidas:
+// The browser has a "memory saver" that discards background tabs when the
+// computer is short on RAM, and then the process stops with no warning
+// or error message. Two measures:
 //
-//   1. Wake Lock, para que la pantalla no se apague.
-//   2. Un tono inaudible. El navegador no descarta una pestaña que esta
-//      emitiendo sonido; por eso aparecera el altavoz en la pestaña. El
-//      volumen es 1/10000, asi que no se oye.
+//   1. Wake Lock, so the screen does not turn off.
+//   2. An inaudible tone. The browser does not discard a tab that is
+//      playing sound; that is why the speaker shows on the tab. The
+//      volume is 1/10000, so it cannot be heard.
 //
-// Ninguna de las dos es infalible: siguen siendo una peticion al navegador.
-// Por eso ademas se guarda el avance (ver guardarAvance).
+// Neither one is foolproof: they are still requests to the browser.
+// That is why progress is also saved (see guardarAvance).
 // ===========================================================================
 let bloqueoPantalla = null;
 let audioVivo = null;
@@ -296,20 +295,20 @@ async function mantenerDespierta() {
     if (navigator.wakeLock && !bloqueoPantalla) {
       bloqueoPantalla = await navigator.wakeLock.request("screen");
     }
-  } catch (_) { /* el navegador puede negarlo; no es critico */ }
+  } catch (_) { /* the browser may refuse it; not critical */ }
 
   try {
     if (!audioVivo) {
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
       const osc = ctx.createOscillator();
       const vol = ctx.createGain();
-      vol.gain.value = 0.0001;            // audible para el navegador, no para ti
+      vol.gain.value = 0.0001;            // audible to the browser, not to you
       osc.frequency.value = 440;
       osc.connect(vol).connect(ctx.destination);
       osc.start();
       audioVivo = { ctx, osc };
     }
-  } catch (_) { /* sin audio se sigue igual, solo con menos proteccion */ }
+  } catch (_) { /* without audio it goes on the same, just less protected */ }
 }
 
 async function dejarDormir() {
@@ -319,7 +318,7 @@ async function dejarDormir() {
   audioVivo = null;
 }
 
-// Si el sistema retira el Wake Lock al minimizar, se vuelve a pedir al volver.
+// If the system drops the Wake Lock on minimize, it is requested again on return.
 document.addEventListener("visibilitychange", () => {
   if (enMarcha && document.visibilityState === "visible" && !bloqueoPantalla) {
     mantenerDespierta();
@@ -327,7 +326,7 @@ document.addEventListener("visibilitychange", () => {
 });
 
 // ===========================================================================
-// Guardado automatico del avance
+// Progress autosave
 // ===========================================================================
 let avisadoSinEspacio = false;
 
@@ -340,11 +339,11 @@ function guardarAvance(nombre, duracion, posicion) {
       segmentos,
     }));
   } catch (e) {
-    // Si no cabe (localStorage ronda los 5 MB) se avisa una sola vez, en vez
-    // de fallar en silencio y hacer creer que hay copia.
+    // If it does not fit (localStorage is about 5 MB) it warns once, instead
+    // of failing silently and making it look like there is a copy.
     if (!avisadoSinEspacio) {
       avisadoSinEspacio = true;
-      console.warn("No se pudo guardar el avance:", e);
+      console.warn("Could not save progress:", e);
     }
   }
 }
@@ -361,11 +360,11 @@ function ofrecerRecuperacion() {
   const hasta = relojCorto(g.posicion || 0);
   const cuando = new Date(g.cuando).toLocaleString();
   caja.innerHTML =
-    `<b>Hay una transcripcion a medias sin terminar.</b><br>` +
-    `<code>${g.archivo}</code> — ${g.segmentos.length} segmentos, hasta ${hasta}. ` +
-    `Guardada el ${cuando}.<br><br>` +
-    `<button id="recuperar">Recuperar ese texto</button> ` +
-    `<button id="descartar" class="sec">Descartar</button>`;
+    `<b>There is an unfinished transcript.</b><br>` +
+    `<code>${g.archivo}</code> — ${g.segmentos.length} segments, up to ${hasta}. ` +
+    `Saved on ${cuando}.<br><br>` +
+    `<button id="recuperar">Recover that text</button> ` +
+    `<button id="descartar" class="sec">Discard</button>`;
   $("aviso_recuperar").appendChild(caja);
 
   $("recuperar").addEventListener("click", () => {
@@ -374,79 +373,79 @@ function ofrecerRecuperacion() {
     archivoTranscrito = g.archivo || "";
     salida.textContent = segmentos.map(s => `[${relojCorto(s.ini)}]  ${s.texto}`).join("\n");
     $("copiar").disabled = $("txt").disabled = $("vtt").disabled = false;
-    // El tiempo va completo (h:mm:ss) a proposito: «Desde» lee "00:06" como seis
-    // segundos, asi que sugerirlo recortado hacia reempezar casi desde el principio.
-    fijar(0, `Recuperados ${segmentos.length} segmentos (hasta ${hasta}). ` +
-             `Para seguir desde ahi, pon ${hasta} en «Desde»; lo nuevo se añade a este texto.`);
+    // The time is given in full (h:mm:ss) on purpose: "From" reads "00:06" as six
+    // seconds, so suggesting it shortened would restart almost from the beginning.
+    fijar(0, `Recovered ${segmentos.length} segments (up to ${hasta}). ` +
+             `To continue from there, put ${hasta} in "From"; new text is added to this one.`);
     caja.remove();
   });
 
   $("descartar").addEventListener("click", () => { olvidarAvance(); caja.remove(); });
 }
 
-// No perder horas de trabajo por cerrar la pestaña sin querer.
+// Do not lose hours of work by closing the tab by accident.
 window.addEventListener("beforeunload", (e) => {
   if (enMarcha) { e.preventDefault(); e.returnValue = ""; }
 });
 
 // ===========================================================================
-// Diagnostico visible desde el primer segundo: sin sorpresas a mitad del proceso
+// Diagnosis visible from the first second: no surprises halfway through
 // ===========================================================================
 (function diagnostico() {
-  const marca = (b) => b ? '<span class="si">disponible</span>' : '<span class="no">no disponible</span>';
+  const marca = (b) => b ? '<span class="si">available</span>' : '<span class="no">not available</span>';
   $("diag").innerHTML =
-    `<b>WebAssembly</b> ${marca(cap.wasm)} — motor de transcripcion<br>` +
-    `<b>WebCodecs</b> ${marca(cap.webcodecs)} — decodificacion por trozos, sin limite de tamaño<br>` +
-    `<b>WebGPU</b> ${marca(cap.webgpu)} — acelera la transcripcion varias veces<br>` +
-    `<b>Web Audio</b> ${marca(cap.audioCtx)} — metodo de respaldo<br>` +
+    `<b>WebAssembly</b> ${marca(cap.wasm)} — transcription engine<br>` +
+    `<b>WebCodecs</b> ${marca(cap.webcodecs)} — chunked decoding, no size limit<br>` +
+    `<b>WebGPU</b> ${marca(cap.webgpu)} — speeds up transcription several times<br>` +
+    `<b>Web Audio</b> ${marca(cap.audioCtx)} — fallback method<br>` +
     `<b>Protocolo</b> <code>${location.protocol}</code>`;
 
   if (location.protocol === "file:") {
     $("aviso_protocolo").innerHTML =
-      '<div class="nota mal"><b>Estas abriendo esta pagina con doble clic y asi no puede funcionar.</b><br>' +
-      'Con <code>file://</code> el navegador bloquea los procesos en segundo plano que necesita el motor.' +
-      '<br><br><b>Solucion:</b> cierra esta pestaña y abre <code>Transcriptor.bat</code>, ' +
-      'que esta en esta misma carpeta.</div>';
+      '<div class="nota mal"><b>You are opening this page with a double click, and that way it cannot work.</b><br>' +
+      'With <code>file://</code> the browser blocks the background workers the engine needs.' +
+      '<br><br><b>Fix:</b> close this tab and open <code>Transcriptor.bat</code>, ' +
+      'which is in this same folder.</div>';
     btn.disabled = true; archivo.disabled = true;
     return;
   }
 
   if (!cap.webcodecs) {
     $("aviso_compat").innerHTML =
-      '<div class="nota avi"><b>Este navegador no trae WebCodecs.</b> Funciona igual, pero con el ' +
-      'metodo de respaldo: carga todo el audio en memoria y puede fallar con grabaciones de mas de ' +
-      'una hora. Para archivos grandes usa Chrome, Edge, Safari 16.4 o superior, o una version ' +
-      'reciente de Firefox.</div>';
+      '<div class="nota avi"><b>This browser does not have WebCodecs.</b> It still works, but with the ' +
+      'fallback method: it loads all the audio into memory and may fail with recordings longer than ' +
+      'an hour. For large files use Chrome, Edge, Safari 16.4 or later, or a recent version ' +
+      'of Firefox.</div>';
   }
 
-  ofrecerRecuperacion();   // ¿quedo algo a medias de la vez anterior?
+  ofrecerRecuperacion();   // was anything left unfinished last time?
 })();
 
 // ===========================================================================
-// Carga perezosa de dependencias (solo cuando de verdad se van a usar)
+// Lazy loading of dependencies (only when they are really going to be used)
 // ===========================================================================
 async function cargarTranscriptor(modelo, alProgreso) {
   const mod = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.2/dist/transformers.min.js");
   return await mod.pipeline("automatic-speech-recognition", modelo, {
     device: cap.webgpu ? "webgpu" : "wasm",
-    // El decodificador en fp32 es lo que ahoga la memoria: con el modelo Small son
-    // casi 1 GB de pesos sobre una grafica integrada, que tira de la RAM del equipo,
-    // y la transcripcion se cuelga a mitad. En q4 baja a una fraccion y el texto
-    // apenas cambia; es lo que usa la demo de Whisper con WebGPU de Hugging Face.
+    // The fp32 decoder is what chokes memory: with the Small model it is almost
+    // 1 GB of weights on an integrated GPU, which draws on the computer's RAM,
+    // and the transcription hangs halfway. In q4 it drops to a fraction and the text
+    // barely changes; it is what Hugging Face's WebGPU Whisper demo uses.
     dtype: cap.webgpu ? { encoder_model: "fp32", decoder_model_merged: "q4" } : "q8",
     progress_callback: alProgreso,
   });
 }
 
-// MP4Box es un bundle clasico: publica su global solo si se ejecuta como
-// <script> normal. Con import() se carga, pero window.MP4Box queda undefined,
-// porque el codigo de un modulo no escribe en el objeto global.
+// MP4Box is a classic bundle: it publishes its global only when run as a
+// normal <script>. With import() it loads, but window.MP4Box stays undefined,
+// because module code does not write to the global object.
 function inyectarScript(src) {
   return new Promise((ok, mal) => {
     const s = document.createElement("script");
     s.src = src;
     s.onload = ok;
-    s.onerror = () => mal(new Error("no se pudo cargar " + src));
+    s.onerror = () => mal(new Error("could not load " + src));
     document.head.appendChild(s);
   });
 }
@@ -465,22 +464,22 @@ async function cargarMP4Box() {
         MP4Box = window.MP4Box;
         return MP4Box;
       }
-    } catch (_) { /* se prueba el siguiente CDN */ }
+    } catch (_) { /* try the next CDN */ }
   }
   throw new Error("MP4BOX_NO_CARGA");
 }
 
 // ===========================================================================
 // Remuestreo a 16 kHz mono.
-// Se promedian todas las muestras que caen dentro de cada paso (filtro de caja).
-// Actua como paso-bajo rudimentario: evita el aliasing que produciria tomar
-// una muestra de cada tres a secas.
+// Every sample that falls within each step is averaged (box filter).
+// It acts as a crude low-pass: it avoids the aliasing that taking one
+// sample out of every three would cause.
 // ===========================================================================
 function remuestrear(canales, tasaOrigen) {
   const nc = canales.length;
   const n  = canales[0].length;
 
-  if (nc === 1 && tasaOrigen === TASA) return canales[0].slice();   // ya viene bien
+  if (nc === 1 && tasaOrigen === TASA) return canales[0].slice();   // already fine
 
   const razon   = tasaOrigen / TASA;
   const salidaN = Math.floor(n / razon);
@@ -502,9 +501,9 @@ function remuestrear(canales, tasaOrigen) {
 // ===========================================================================
 // RUTA A - Streaming: MP4Box demultiplexa y WebCodecs decodifica.
 //
-// El archivo se lee en porciones de 1 MB, nunca entero. Antes de cada porcion
-// se comprueban dos frenos: que el transcriptor no vaya retrasado, y que el
-// decodificador no tenga trabajo acumulado. Eso mantiene la memoria acotada.
+// The file is read in 1 MB portions, never whole. Before each portion
+// two brakes are checked: that the transcriber is not behind, and that the
+// decoder has no backlog. That keeps memory bounded.
 // ===========================================================================
 async function decodificarStreaming(file, alTrozo, alAvance, permiso) {
   const MB  = await cargarMP4Box();
@@ -513,8 +512,8 @@ async function decodificarStreaming(file, alTrozo, alAvance, permiso) {
   let decoder = null;
   let duracionTotal = 0;
   let fallo = null;
-  let resuelto = false;        // ¿llego a dispararse onReady?
-  let rechazar = null;         // para poder abortar si el lector termina antes
+  let resuelto = false;        // did onReady fire?
+  let rechazar = null;         // to be able to abort if the reader finishes first
 
   const preparado = new Promise((resolve, reject) => {
     rechazar = (e) => { if (!resuelto) { resuelto = true; reject(e); } };
@@ -529,7 +528,7 @@ async function decodificarStreaming(file, alTrozo, alAvance, permiso) {
 
         duracionTotal = info.duration / info.timescale;
 
-        // AAC necesita su DecoderSpecificInfo; otros codecs no la llevan.
+        // AAC needs its DecoderSpecificInfo; other codecs do not carry it.
         let descripcion;
         try {
           const t = mp4.getTrackById(pista.id);
@@ -537,7 +536,7 @@ async function decodificarStreaming(file, alTrozo, alAvance, permiso) {
             const caja = entrada.esds || (entrada.wave && entrada.wave.esds);
             if (caja) { descripcion = new Uint8Array(caja.esd.descs[0].descs[0].data); break; }
           }
-        } catch (_) { /* sin descripcion: el decodificador lo intentara igual */ }
+        } catch (_) { /* no description: the decoder will try anyway */ }
 
         decoder = new AudioDecoder({
           output: (datos) => {
@@ -552,7 +551,7 @@ async function decodificarStreaming(file, alTrozo, alAvance, permiso) {
             } catch (e) {
               fallo = e;
             } finally {
-              datos.close();          // liberar siempre, tambien si algo falla
+              datos.close();          // always release, also if something fails
             }
           },
           error: (e) => { fallo = e; },
@@ -586,15 +585,15 @@ async function decodificarStreaming(file, alTrozo, alAvance, permiso) {
         }));
       }
       const ultima = muestras[muestras.length - 1];
-      // Soltar las muestras ya entregadas: MP4Box deja de retenerlas en RAM.
+      // Release the samples already delivered: MP4Box stops holding them in RAM.
       try { mp4.releaseUsedSamples(id, ultima.number); } catch (_) {}
       if (duracionTotal) alAvance(ultima.cts / ultima.timescale, duracionTotal);
     };
   });
 
-  // Segundo freno: esperar a que el decodificador vacie su propia cola.
-  // Se usa el evento "dequeue" cuando existe, para no volver a depender de
-  // temporizadores; si el navegador no lo emite, se comprueba al ceder el hilo.
+  // Second brake: wait for the decoder to drain its own queue.
+  // The "dequeue" event is used when it exists, so as not to depend on timers
+  // again; if the browser does not emit it, it is checked when yielding the thread.
   const esperarDecodificador = async () => {
     while (decoder && decoder.decodeQueueSize > TOPE_DECODER) {
       if (cancelar || fallo) return false;
@@ -615,8 +614,8 @@ async function decodificarStreaming(file, alTrozo, alAvance, permiso) {
     return true;
   };
 
-  // Lectura del archivo por porciones. Nunca rechaza: los fallos se guardan en
-  // errLector, para que un error de lectura no deje `preparado` esperando.
+  // Reads the file in portions. It never rejects: failures are stored in
+  // errLector, so a read error does not leave `preparado` waiting.
   const TROZO = TROZO_MB * 1024 * 1024;
   let offset = 0;
   let errLector = null;
@@ -630,20 +629,20 @@ async function decodificarStreaming(file, alTrozo, alAvance, permiso) {
         buf.fileStart = offset;
         mp4.appendBuffer(buf);
         offset += TROZO;
-        await cederHilo();                       // devolver el hilo a la interfaz
+        await cederHilo();                       // give the thread back to the UI
       }
       try { mp4.flush(); } catch (_) {}
     } catch (e) {
       errLector = e;
     } finally {
-      // Si se acabo de leer y MP4Box nunca encontro la pista, hay que desbloquear
-      // a quien espera `preparado`; si no, la pagina se quedaria colgada.
+      // If reading finished and MP4Box never found the track, whoever waits on
+      // `preparado` must be unblocked; otherwise the page would hang.
       if (!resuelto) rechazar(errLector || new Error("MP4_SIN_INDICE"));
     }
   })();
 
   try {
-    const info = await preparado;                // ya no puede colgarse
+    const info = await preparado;                // it can no longer hang
     await alimentar;
     if (errLector) throw errLector;
     if (fallo) throw fallo;
@@ -657,8 +656,8 @@ async function decodificarStreaming(file, alTrozo, alAvance, permiso) {
 }
 
 // ===========================================================================
-// RUTA B - Respaldo con decodeAudioData, para contenedores que no son MP4
-// o navegadores sin WebCodecs. Carga todo en memoria: solo archivos pequeños.
+// ROUTE B - Fallback with decodeAudioData, for non-MP4 containers
+// or browsers without WebCodecs. It loads everything into memory: small files only.
 // ===========================================================================
 async function decodificarCompleto(file, alTrozo) {
   let datos;
@@ -671,7 +670,7 @@ async function decodificarCompleto(file, alTrozo) {
   const Ctx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   if (!Ctx) throw new Error("SIN_WEB_AUDIO");
 
-  // Al pedir el contexto a 16 kHz, el propio navegador remuestrea al decodificar.
+  // By requesting the context at 16 kHz, the browser itself resamples while decoding.
   const ctx = new Ctx(1, 1, TASA);
   let buf;
   try {
@@ -701,11 +700,11 @@ btn.addEventListener("click", async () => {
   const desde = aSegundos($("desde").value) ?? 0;
   const hasta = aSegundos($("hasta").value);
 
-  // Continuar una transcripcion recuperada es el caso normal despues de un corte:
-  // mismo archivo y un «Desde» donde aquella se quedo. Entonces el texto anterior se
-  // conserva y lo nuevo se le añade. Antes se borraba siempre y, como el guardado
-  // automatico reescribe la copia tras la primera ventana, se perdian las dos cosas.
-  // Si «Desde» apunta mas atras, se empieza de cero: el texto viejo taparia lo nuevo.
+  // Continuing a recovered transcript is the normal case after an interruption:
+  // same file and a "From" where it stopped. Then the earlier text is kept
+  // and the new text is appended. It used to be wiped every time and, since the
+  // autosave rewrites the copy after the first window, both were lost.
+  // If "From" points further back, it starts from scratch: the old text would cover the new.
   const continuacion = segmentos.length > 0 && desde > 0 &&
                        archivoTranscrito === file.name && desde >= finTranscrito - VENTANA_S;
   if (continuacion) {
@@ -719,73 +718,73 @@ btn.addEventListener("click", async () => {
   $("copiar").disabled = $("txt").disabled = $("vtt").disabled = true;
 
   if (hasta !== null && hasta <= desde) {
-    fijar(0, "Rango de tiempo invalido.");
+    fijar(0, "Invalid time range.");
     salida.textContent =
-      "Los tiempos no son validos: «Hasta» debe ser mayor que «Desde».\n\n" +
-      `Recibido: desde ${relojCorto(desde)}, hasta ${relojCorto(hasta)}.`;
+      "The times are not valid: \"To\" must be greater than \"From\".\n\n" +
+      `Received: from ${relojCorto(desde)}, to ${relojCorto(hasta)}.`;
     btn.disabled = false; parar.style.display = "none";
     return;
   }
 
-  // --- Cola de audio ------------------------------------------------------
+  // --- Audio queue --------------------------------------------------------
   //
-  // Buffer fijo con dos indices, no un array que se rehace. El decodificador
-  // entrega un fotograma cada ~21 ms de audio, asi que reconstruir el buffer en
-  // cada entrega costaria una copia completa unas 47 veces por segundo de
-  // audio: cuadratico, y con el heap disparado. Con indices, anexar y consumir
-  // son de coste constante.
+  // Fixed buffer with two indices, not an array that gets rebuilt. The decoder
+  // delivers a frame every ~21 ms of audio, so rebuilding the buffer on
+  // every delivery would cost a full copy about 47 times per second of
+  // audio: quadratic, with the heap blowing up. With indices, appending and
+  // consuming cost constant time.
   let cola = new Float32Array(TOPE_COLA + MUESTRAS_VENTANA * 2);
-  let ini = 0, fin = 0;             // los datos validos viven en [ini, fin)
-  let posSegundos = 0;              // instante al que corresponde cola[ini]
+  let ini = 0, fin = 0;             // valid data lives in [ini, fin)
+  let posSegundos = 0;              // point in time that cola[ini] matches
   let duracionTotal = 0;
   let decodificando = true;
   let bucleVivo = true;
 
-  // El avance lo marca el demultiplexado y el recuento lo marca la
-  // transcripcion, que va por detras. Se guardan los dos para que la linea de
-  // estado pueda repintarse desde cualquiera de los dos sin quedarse vieja.
+  // Progress is set by the demuxer and the count by the transcription,
+  // which lags behind. Both are kept so the status line can be redrawn
+  // from either one without going stale.
   let segLeidos = 0, segTotales = 0;
 
-  // Para estimar lo que falta hay que medir el ritmo de la TRANSCRIPCION, no
-  // el del demultiplexado: cuando se usa «Desde», el demux corre muy por
-  // delante y una regla de tres sobre su posicion da tiempos absurdos.
-  let audioTranscrito = 0;      // segundos de audio realmente pasados por Whisper
-  let msTranscribiendo = 0;     // tiempo de reloj dedicado a ello
+  // To estimate what is left, the pace of the TRANSCRIPTION must be measured,
+  // not the demuxer's: when "From" is used, the demux runs far ahead
+  // and a simple proportion on its position gives absurd times.
+  let audioTranscrito = 0;      // seconds of audio actually run through Whisper
+  let msTranscribiendo = 0;     // wall time spent on it
 
-  // El decodificador repinta el estado en cada trozo que lee, asi que un aviso
-  // suelto duraba un instante y nadie lo veia. Ahora el aviso es parte del
-  // mensaje: mientras no se cierre una ventana, viaja pegado a el.
+  // The decoder redraws the status on every chunk it reads, so a standalone
+  // warning lasted an instant and nobody saw it. Now the warning is part of
+  // the message: until a window closes, it travels attached to it.
   const ATASCO_S = 90;
   const nota = () => {
     const parado = (performance.now() - ultimoAvance) / 1000;
     if (parado < ATASCO_S) return "";
-    return ` — lleva ${duracionCorta(parado)} sin cerrar una ventana;` +
-           ` puede ser falta de memoria o un modelo grande para este equipo.` +
-           ` Lo transcrito esta guardado`;
+    return ` — ${duracionCorta(parado)} without closing a window;` +
+           ` it may be low memory or a model too large for this computer.` +
+           ` The transcribed text is saved`;
   };
 
   const pintarEstado = () => {
     if (!segTotales) return;
 
-    // El tiempo transcurrido y el que falta se muestran siempre: en una tarea
-    // de horas es la unica forma de distinguir "va lento" de "se colgo".
+    // Elapsed and remaining time are always shown: in an hours-long task it
+    // is the only way to tell "it is slow" from "it hung".
     const transcurrido = (performance.now() - inicioReloj) / 1000;
     let falta = "";
     if (audioTranscrito > 60 && msTranscribiendo > 0) {
-      const ritmo = audioTranscrito / (msTranscribiendo / 1000);   // audio por segundo
+      const ritmo = audioTranscrito / (msTranscribiendo / 1000);   // audio per second
       const objetivo = Math.min(hasta ?? segTotales, segTotales);
       const pendiente = Math.max(0, objetivo - Math.max(desde, posSegundos));
-      if (pendiente > 0) falta = ` · faltan ~${duracionCorta(pendiente / ritmo)}`;
+      if (pendiente > 0) falta = ` · ~${duracionCorta(pendiente / ritmo)} left`;
     }
 
     fijar(18 + (segLeidos / segTotales) * 77,
-          `Procesando ${relojCorto(segLeidos)} de ${relojCorto(segTotales)}` +
-          ` — ${segmentos.length} segmento${segmentos.length === 1 ? "" : "s"}` +
-          ` · llevas ${duracionCorta(transcurrido)}${falta}${nota()}`);
+          `Processing ${relojCorto(segLeidos)} of ${relojCorto(segTotales)}` +
+          ` — ${segmentos.length} segment${segmentos.length === 1 ? "" : "s"}` +
+          ` · ${duracionCorta(transcurrido)} elapsed${falta}${nota()}`);
   };
 
-  const hayDatos = crearSeñal();    // el decodificador avisa al transcriptor
-  const hayHueco = crearSeñal();    // el transcriptor avisa al lector
+  const hayDatos = crearSeñal();    // the decoder notifies the transcriber
+  const hayHueco = crearSeñal();    // the transcriber notifies the reader
 
   despertarTodo = () => { hayDatos.despertar(); hayHueco.despertar(); };
 
@@ -793,9 +792,9 @@ btn.addEventListener("click", async () => {
 
   const anexar = (nuevo) => {
     if (fin + nuevo.length > cola.length) {
-      cola.copyWithin(0, ini, fin);              // compactar hacia el principio
+      cola.copyWithin(0, ini, fin);              // compact toward the start
       fin -= ini; ini = 0;
-      if (fin + nuevo.length > cola.length) {    // solo si de verdad no cabe
+      if (fin + nuevo.length > cola.length) {    // only if it really does not fit
         const mayor = new Float32Array(Math.max(cola.length * 2, fin + nuevo.length));
         mayor.set(cola.subarray(0, fin));
         cola = mayor;
@@ -812,16 +811,16 @@ btn.addEventListener("click", async () => {
     hayHueco.despertar();
   };
 
-  // Freno del lector: espera mientras el transcriptor va retrasado.
-  // Devuelve false cuando ya no tiene sentido seguir leyendo.
+  // Reader brake: waits while the transcriber is behind.
+  // Returns false when there is no point in reading further.
   const permiso = async () => {
     while (disponible() > TOPE_COLA && bucleVivo && !cancelar) await hayHueco.esperar();
     return bucleVivo && !cancelar;
   };
 
-  // Vigilante. Cuando al equipo le falta memoria, la inferencia puede quedarse
-  // colgada sin lanzar ningun error: la pagina se quedaba con la barra a medias,
-  // en silencio, y parecia que seguia trabajando. Esto al menos lo dice.
+  // Watchdog. When the computer is short on memory, inference can hang
+  // without throwing any error: the page sat with the bar half full,
+  // silently, and looked like it was still working. This at least says so.
   let ultimoAvance = performance.now();
   const vigilante = setInterval(() => {
     if (!enMarcha) return;
@@ -831,22 +830,22 @@ btn.addEventListener("click", async () => {
 
   try {
     enMarcha = true;
-    await mantenerDespierta();   // que el navegador no duerma la pestaña
+    await mantenerDespierta();   // keep the browser from putting the tab to sleep
 
-    // ---- 1. Motor de transcripcion -------------------------------------
-    fijar(2, "Cargando el motor… la primera vez descarga el modelo, luego queda en cache.");
+    // ---- 1. Transcription engine ---------------------------------------
+    fijar(2, "Loading the engine… the first time it downloads the model, then it stays cached.");
     transcriptor = await cargarTranscriptor($("modelo").value, (p) => {
       if (p.status === "progress" && p.total) {
-        // Bajar medio giga es avance, no un atasco: que el vigilante no se queje.
+        // Downloading half a gig is progress, not a stall: keep the watchdog quiet.
         ultimoAvance = performance.now();
         fijar(2 + (p.loaded / p.total) * 16,
               `Descargando ${p.file} — ${Math.round(p.loaded / p.total * 100)} %`);
       }
     });
-    // Montar los pesos en la sesion tarda y no avisa; el reloj empieza aqui.
+    // Loading the weights into the session takes time and gives no notice; the clock starts here.
     ultimoAvance = performance.now();
 
-    // ---- 2. Transcripcion de una ventana --------------------------------
+    // ---- 2. Transcribing one window -------------------------------------
     async function transcribirVentana(pcm, inicioSeg) {
       const t0 = performance.now();
       const out = await transcriptor(pcm, {
@@ -869,19 +868,19 @@ btn.addEventListener("click", async () => {
         const ini = arranque + inicioSeg;
         const fin = Math.max(remate + inicioSeg, ini);
 
-        // Se descarta lo ya transcrito mirando donde TERMINA el segmento, no donde
-        // empieza. Whisper abre casi siempre su primer segmento en 0.00, asi que
-        // filtrar por el arranque tiraba ese segmento entero en cada ventana -aunque
-        // trajera medio minuto de habla- y faltaba texto en cada salto. Un segmento
-        // sin cierre no se descarta nunca: mejor repetir una frase que perderla.
+        // Already transcribed text is dropped by looking at where the segment ENDS, not
+        // where it starts. Whisper almost always opens its first segment at 0.00, so
+        // filtering by the start threw that whole segment away in every window -even
+        // when it held half a minute of speech- and text was missing at every jump. A
+        // segment with no end is never dropped: better to repeat a sentence than lose it.
         if (cierraSolo && fin <= finTranscrito + 0.2) continue;
 
         const texto = (c.text || "").trim();
         if (!texto) continue;
 
-        // Sobre los silencios el modelo se engancha y repite la misma frase decenas
-        // de veces. Si el segmento repite el anterior se alarga aquel, en vez de
-        // llenar la transcripcion de lineas identicas.
+        // Over silences the model gets stuck and repeats the same sentence dozens
+        // of times. If the segment repeats the previous one, that one is extended
+        // instead of filling the transcript with identical lines.
         const previo = segmentos[segmentos.length - 1];
         if (previo && previo.texto === texto) {
           previo.fin = Math.max(previo.fin, fin);
@@ -894,20 +893,20 @@ btn.addEventListener("click", async () => {
       salida.textContent = segmentos.map(s => `[${relojCorto(s.ini)}]  ${s.texto}`).join("\n");
       salida.scrollTop = salida.scrollHeight;
       pintarEstado();
-      // Copia de seguridad tras cada ventana: si esto se corta a las dos horas,
-      // el texto de esas dos horas sigue estando.
+      // Backup after each window: if this stops after two hours,
+      // the text of those two hours is still there.
       guardarAvance(file.name, duracionTotal, inicioSeg + VENTANA_S);
       ultimoAvance = performance.now();
     }
 
-    // ---- 3. Bucle de ventanas, en paralelo a la decodificacion -----------
+    // ---- 3. Window loop, in parallel with decoding ----------------------
     let yaTranscritas = 0;
     const bucle = (async () => {
       try {
         while (true) {
           if (cancelar) break;
 
-          // Esperar a tener una ventana completa, salvo que ya no venga mas audio
+          // Wait for a full window, unless no more audio is coming
           const plan = planVentana(disponible(), yaTranscritas, decodificando);
           if (plan.accion === "esperar") { await hayDatos.esperar(); continue; }
           if (plan.accion === "terminar") break;
@@ -916,15 +915,15 @@ btn.addEventListener("click", async () => {
           const inicioSeg = posSegundos;
           const finSeg = inicioSeg + n / TASA;
 
-          // Solo se transcribe lo que cae dentro del rango pedido
+          // Only what falls within the requested range is transcribed
           const dentro = finSeg > desde && (hasta === null || inicioSeg < hasta);
           if (dentro) {
             await transcribirVentana(cola.slice(ini, ini + n), inicioSeg);
           } else {
-            await cederHilo();   // ceder el hilo aunque se salte la ventana
+            await cederHilo();   // yield the thread even if the window is skipped
           }
 
-          // Avanzar dejando el solape, y LIBERAR lo ya procesado
+          // Move forward leaving the overlap, and FREE what was processed
           consumir(plan.avance);
           posSegundos += plan.avance / TASA;
           yaTranscritas = plan.yaTranscritas;
@@ -932,7 +931,7 @@ btn.addEventListener("click", async () => {
           if (hasta !== null && posSegundos >= hasta) break;
         }
       } finally {
-        bucleVivo = false;       // libera el freno del lector
+        bucleVivo = false;       // releases the reader brake
         hayHueco.despertar();
       }
     })();
@@ -940,8 +939,8 @@ btn.addEventListener("click", async () => {
     // ---- 4. Decodificacion ----------------------------------------------
     const puedeStream = cap.webcodecs && esContenedorMP4(file);
     fijar(18, puedeStream
-      ? "Decodificando por trozos… la memoria se mantiene constante."
-      : "Decodificando el audio completo… (metodo de respaldo)");
+      ? "Decoding in chunks… memory stays constant."
+      : "Decoding the whole audio… (fallback method)");
 
     const alTrozo = (pcm) => { if (!cancelar) anexar(pcm); };
     const alAvance = (seg, total) => {
@@ -956,7 +955,7 @@ btn.addEventListener("click", async () => {
         : await decodificarCompleto(file, alTrozo);
       duracionTotal = info.duracionTotal || duracionTotal;
     } finally {
-      decodificando = false;     // el bucle ya puede vaciar lo que quede
+      decodificando = false;     // the loop can now drain what is left
       hayDatos.despertar();
     }
 
@@ -965,11 +964,11 @@ btn.addEventListener("click", async () => {
     if (!segmentos.length) throw new Error(cancelar ? "CANCELADO" : "SIN_VOZ");
 
     const tardo = duracionCorta((performance.now() - inicioReloj) / 1000);
-    fijar(100, `Listo: ${segmentos.length} segmentos` +
-               (duracionTotal ? ` sobre ${relojCorto(duracionTotal)} de grabacion` : "") +
-               `, en ${tardo}.`);
+    fijar(100, `Done: ${segmentos.length} segments` +
+               (duracionTotal ? ` from ${relojCorto(duracionTotal)} of recording` : "") +
+               `, in ${tardo}.`);
     $("copiar").disabled = $("txt").disabled = $("vtt").disabled = false;
-    olvidarAvance();          // termino bien: ya no hace falta la copia
+    olvidarAvance();          // finished fine: the copy is no longer needed
 
   } catch (e) {
     console.error(e);
@@ -989,66 +988,66 @@ btn.addEventListener("click", async () => {
 parar.addEventListener("click", () => {
   cancelar = true;
   enMarcha = false;
-  despertarTodo();               // desbloquear a quien este esperando una señal
+  despertarTodo();               // unblock whoever is waiting on a signal
   dejarDormir();
-  fijar(null, "Deteniendo… se conserva lo transcrito hasta ahora.");
+  fijar(null, "Stopping… the text transcribed so far is kept.");
   if (segmentos.length) $("copiar").disabled = $("txt").disabled = $("vtt").disabled = false;
 });
 
 // ===========================================================================
-// Errores que dicen lo que de verdad paso
+// Errors that say what really happened
 // ===========================================================================
 function mostrarError(e) {
   const m = String((e && e.message) || e);
   let titulo, detalle;
 
   if (m.includes("SIN_AUDIO")) {
-    titulo = "El archivo no tiene pista de audio.";
-    detalle = "El contenedor se leyo bien, pero dentro solo hay video. " +
-              "Comprueba el archivo en un reproductor.";
+    titulo = "The file has no audio track.";
+    detalle = "The container was read fine, but it only holds video. " +
+              "Check the file in a media player.";
   } else if (m.includes("FORMATO_NO_SOPORTADO")) {
-    titulo = "El navegador no sabe decodificar este formato.";
-    detalle = "Formatos que si funcionan: MP4, M4A, MOV, MP3, WAV, OGG y WebM. " +
-              "Los contenedores MKV y AVI no estan soportados de forma nativa.";
+    titulo = "The browser cannot decode this format.";
+    detalle = "Formats that do work: MP4, M4A, MOV, MP3, WAV, OGG and WebM. " +
+              "MKV and AVI containers are not supported natively.";
   } else if (m.includes("SIN_MEMORIA")) {
-    titulo = "El navegador se quedo sin memoria.";
-    detalle = "Esto solo ocurre con el metodo de respaldo. Si tu archivo es MP4, MOV o M4A, " +
-              "abrelo en Chrome, Edge, Safari 16.4+ o un Firefox reciente: ahi se activa la " +
-              "decodificacion por trozos y el tamaño deja de importar. Si es MKV o AVI, " +
-              "conviertelo antes a MP4.";
+    titulo = "The browser ran out of memory.";
+    detalle = "This only happens with the fallback method. If your file is MP4, MOV or M4A, " +
+              "open it in Chrome, Edge, Safari 16.4+ or a recent Firefox: there chunked " +
+              "decoding turns on and the size stops mattering. If it is MKV or AVI, " +
+              "convert it to MP4 first.";
   } else if (m.includes("SIN_VOZ")) {
-    titulo = "No se detecto voz en el tramo procesado.";
-    detalle = "Si usaste «Desde» y «Hasta», comprueba que ese rango tenga habla. " +
-              "Tambien puede ser que el audio este en silencio o demasiado bajo.";
+    titulo = "No speech was detected in the processed stretch.";
+    detalle = "If you used \"From\" and \"To\", check that the range has speech. " +
+              "The audio may also be silent or too quiet.";
   } else if (m.includes("CANCELADO")) {
-    titulo = "Transcripcion detenida.";
-    detalle = "Se paro antes de generar texto.";
+    titulo = "Transcription stopped.";
+    detalle = "It stopped before producing any text.";
   } else if (m.includes("SIN_WEB_AUDIO")) {
-    titulo = "Este navegador no tiene Web Audio.";
-    detalle = "Es demasiado antiguo. Usa una version actual de Chrome, Edge, Firefox o Safari.";
+    titulo = "This browser does not have Web Audio.";
+    detalle = "It is too old. Use a current version of Chrome, Edge, Firefox or Safari.";
   } else if (m.includes("MP4BOX_NO_CARGA")) {
-    titulo = "No se pudo descargar el demultiplexador MP4Box.";
-    detalle = "Hace falta conexion a internet la primera vez. Comprueba tambien que ningun " +
-              "bloqueador este cortando cdn.jsdelivr.net ni unpkg.com.";
+    titulo = "Could not download the MP4Box demuxer.";
+    detalle = "An internet connection is needed the first time. Also check that no " +
+              "blocker is cutting off cdn.jsdelivr.net or unpkg.com.";
   } else if (m.includes("MP4_SIN_INDICE")) {
-    titulo = "Se leyo el archivo entero y no aparecio el indice del MP4.";
-    detalle = "Suele significar que el archivo esta incompleto o cortado. " +
-              "Pruebalo primero en un reproductor.";
+    titulo = "The whole file was read and the MP4 index never showed up.";
+    detalle = "It usually means the file is incomplete or truncated. " +
+              "Try it in a media player first.";
   } else if (m.includes("MP4BOX")) {
-    titulo = "No se pudo leer la estructura interna del MP4.";
-    detalle = "El archivo puede estar incompleto o dañado. Detalle: " + m;
+    titulo = "Could not read the internal structure of the MP4.";
+    detalle = "The file may be incomplete or damaged. Detail: " + m;
   } else if (/import|fetch|network|Failed to fetch|NetworkError/i.test(m)) {
-    titulo = "No se pudo descargar el motor o el modelo.";
-    detalle = "Hace falta internet en la primera ejecucion; despues queda en cache. Detalle: " + m;
+    titulo = "Could not download the engine or the model.";
+    detalle = "Internet is needed on the first run; after that it stays cached. Detail: " + m;
   } else if (/memor|allocation|out of/i.test(m)) {
-    titulo = "El navegador se quedo sin memoria.";
-    detalle = "Prueba con el modelo Tiny, o cierra otras pestañas. Detalle: " + m;
+    titulo = "The browser ran out of memory.";
+    detalle = "Try the Tiny model, or close other tabs. Detail: " + m;
   } else if (/Unsupported|not supported|NotSupportedError/i.test(m)) {
-    titulo = "El codec de audio de este archivo no esta soportado.";
-    detalle = "Convierte el archivo a MP4 con audio AAC. Detalle: " + m;
+    titulo = "This file's audio codec is not supported.";
+    detalle = "Convert the file to MP4 with AAC audio. Detail: " + m;
   } else {
-    titulo = "No se pudo completar la transcripcion.";
-    detalle = "Detalle tecnico: " + m;
+    titulo = "The transcription could not be completed.";
+    detalle = "Technical detail: " + m;
   }
 
   salida.textContent = titulo + "\n\n" + detalle;
@@ -1056,7 +1055,7 @@ function mostrarError(e) {
 }
 
 // ===========================================================================
-// Seleccion de archivo y exportacion
+// File selection and export
 // ===========================================================================
 archivo.addEventListener("change", () => {
   btn.disabled = !archivo.files.length;
@@ -1064,8 +1063,8 @@ archivo.addEventListener("change", () => {
   const f = archivo.files[0];
   const mb = f.size / 1048576;
   const via = (cap.webcodecs && esContenedorMP4(f))
-    ? "se procesara por trozos, sin limite de tamaño"
-    : "se usara el metodo de respaldo, que carga todo en memoria";
+    ? "it will be processed in chunks, with no size limit"
+    : "the fallback method will be used, which loads everything into memory";
   estado.textContent = `${f.name} — ${mb.toFixed(0)} MB. ${via}.`;
 });
 
@@ -1080,11 +1079,11 @@ function descargar(nombre, contenido) {
 $("copiar").addEventListener("click", async () => {
   try {
     await navigator.clipboard.writeText(segmentos.map(s => s.texto).join(" "));
-    $("copiar").textContent = "Copiado";
+    $("copiar").textContent = "Copied";
   } catch (_) {
-    $("copiar").textContent = "No se pudo copiar";
+    $("copiar").textContent = "Could not copy";
   }
-  setTimeout(() => ($("copiar").textContent = "Copiar"), 1600);
+  setTimeout(() => ($("copiar").textContent = "Copy"), 1600);
 });
 
 $("txt").addEventListener("click", () => {

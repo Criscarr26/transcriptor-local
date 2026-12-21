@@ -1,7 +1,7 @@
 # Local audio and video transcriber
 
 Turns the speech in a video or audio file into text **without uploading the file to any server**.
-Everything happens inside your browser. The interface is in Spanish.
+Everything happens inside your browser. The interface is in English; Spanish is the default transcription language and English is also available.
 
 It came from a concrete need: transcribing a two-and-a-half-hour class recording without sending it to a
 third party or paying per minute.
@@ -30,14 +30,14 @@ cached; after that it works offline.
 
 1. Download the folder.
 2. Double-click **`Transcriptor.bat`**. The browser opens.
-3. Choose the file, the model and the language, then press **Transcribir**.
+3. Choose the file, the model and the language, then press **Transcribe**.
 
 Text appears window by window. When it finishes you can copy it or download it as `.txt` or `.vtt`
 (subtitles with timestamps).
 
-The **Desde** (from) and **Hasta** (to) fields, in `mm:ss` or `h:mm:ss`, transcribe only a section. They are not
+The **From** and **To** fields, in `mm:ss` or `h:mm:ss`, transcribe only a section. They are not
 needed to make the file fit in memory; they only save time when one part is of interest. The section is taken in
-windows of 30 seconds, so the text can start a few seconds before **Desde** and end a little after **Hasta**.
+windows of 30 seconds, so the text can start a few seconds before **From** and end a little after **To**.
 
 ## Models
 
@@ -134,7 +134,7 @@ without an error, as if it had stopped for no reason. The measures, from less to
   when memory runs out. It only counts transcription time, not the first download of the model.
 
 The status line shows the elapsed time and an estimate of what is left. The estimate uses the real pace of the
-transcription and not the position of the reader, which runs far ahead when **Desde** is used.
+transcription and not the position of the reader, which runs far ahead when **From** is used.
 
 ### Other details
 
@@ -183,8 +183,8 @@ python -m pytest -q
 ```
 
 The complete page was also checked in Chromium with WebGPU and the Tiny model, using a synthetic voice: an MP4 of 33
-seconds (9 s of processing), an M4A of 1 min 50 s, MKV and WAV through the fallback path, a section with **Desde** and
-**Hasta**, the `.txt` and `.vtt` downloads, and the error messages for an invalid range, a video without audio, a cut
+seconds (9 s of processing), an M4A of 1 min 50 s, MKV and WAV through the fallback path, a section with **From** and
+**To**, the `.txt` and `.vtt` downloads, and the error messages for an invalid range, a video without audio, a cut
 MP4 and a file that is not a video. Accuracy was not measured: Tiny makes small spelling mistakes, as the screenshot shows.
 
 ## License
